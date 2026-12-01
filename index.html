@@ -12,10 +12,15 @@
        HAUPTMENÜ
        ============================================================ -->
   <div id="ansicht-menue" class="ansicht">
-    <header class="kopf">
-      <div>
-        <p class="untertitel">Hauptmenü</p>
-        <h1>Mein Finanzplaner</h1>
+    <header class="kopf kopf-menue">
+      <div class="marke">
+        <span class="marke-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 19V11M10 19V6M16 19v-5M22 19H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <div>
+          <p class="untertitel" id="menue-datum">Hauptmenü</p>
+          <h1>Mein Finanzplaner</h1>
+        </div>
       </div>
     </header>
 
@@ -25,11 +30,24 @@
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </span>
-          <h2>Finanzübersicht</h2>
+          <h2>Finanzstatus</h2>
           <p class="hinweis">Vermögen, Schulden, Einnahmen und Ausgaben auf einen Blick – mit Auswertungen und Spartipps.</p>
           <dl class="menue-werte">
             <div><dt>Nettovermögen heute</dt><dd id="menue-netto">–</dd></div>
             <div><dt>Cashflow diesen Monat</dt><dd id="menue-cashflow">–</dd></div>
+          </dl>
+          <span class="menue-oeffnen">Öffnen →</span>
+        </a>
+
+        <a href="#/sparen/sparquote" class="menue-kachel">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <h2>Sparen</h2>
+          <p class="hinweis">Sparquote festlegen, Sparkonten und Anschaffungen durchrechnen – nominal und real, mit Inflationsprognosen.</p>
+          <dl class="menue-werte">
+            <div><dt>Deine Ziel-Sparquote</dt><dd id="menue-sparquote">–</dd></div>
+            <div><dt id="menue-inflation-titel">Inflation aktuell</dt><dd id="menue-inflation">–</dd></div>
           </dl>
           <span class="menue-oeffnen">Öffnen →</span>
         </a>
@@ -52,13 +70,13 @@
   </div>
 
   <!-- ============================================================
-       FINANZÜBERSICHT
+       FINANZSTATUS
        ============================================================ -->
   <div id="ansicht-finanzen" class="ansicht" hidden>
     <header class="kopf">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
-        <h1>Finanzübersicht</h1>
+        <h1>Finanzstatus</h1>
       </div>
       <div class="filter">
         <label>Jahr
@@ -84,8 +102,9 @@
       </div>
     </header>
 
-    <nav class="reiter" aria-label="Bereiche der Finanzübersicht">
+    <nav class="reiter" aria-label="Bereiche des Finanzstatus">
       <button type="button" data-reiter="ueberblick">Überblick</button>
+      <button type="button" data-reiter="schnellstart">Schnellstart</button>
       <button type="button" data-reiter="buchungen">Buchungen</button>
       <button type="button" data-reiter="posten">Vermögen &amp; Schulden</button>
       <button type="button" data-reiter="auswertung">Auswertung</button>
@@ -136,8 +155,90 @@
         </div>
       </div>
 
+      <!-- ===== Reiter: Schnellstart ===== -->
+      <div data-reiter-inhalt="schnellstart" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Schnellstart in 3 Minuten</h2>
+          <p class="hinweis">
+            Beantworte ein paar Fragen mit ungefähren Beträgen – leere Felder werden übersprungen.
+            Daraus legt die App deine Posten (Konten, Kredite) und regelmäßige Buchungen auf einmal an.
+            Alles lässt sich danach einzeln ändern oder löschen.
+          </p>
+          <form id="schnellstart-formular" autocomplete="off" novalidate>
+            <div id="schnellstart-felder"></div>
+            <fieldset class="feldgruppe">
+              <legend>Optionen</legend>
+              <div class="formular">
+                <label>Gehalt kommt am (Tag im Monat)
+                  <input type="number" id="ss-gehaltstag" min="1" max="28" value="1">
+                </label>
+                <label>Rückwirkend eintragen für
+                  <select id="ss-rueckwirkend">
+                    <option value="0">keine vergangenen Monate</option>
+                    <option value="3" selected>die letzten 3 Monate</option>
+                    <option value="6">die letzten 6 Monate</option>
+                    <option value="12">die letzten 12 Monate</option>
+                  </select>
+                </label>
+                <label class="haken-feld breit">
+                  <input type="checkbox" id="ss-automatisch" checked>
+                  <span>Feste Beträge ab jetzt jeden Monat automatisch eintragen</span>
+                </label>
+              </div>
+              <p class="hinweis">Rückwirkende Monate sind Schätzungen für die Auswertung – sie verändern deine heutigen Kontostände nicht.</p>
+            </fieldset>
+            <button type="submit" class="knopf-primaer">Alles anlegen</button>
+            <p id="schnellstart-fehler" class="fehler" hidden></p>
+          </form>
+        </section>
+      </div>
+
       <!-- ===== Reiter: Buchungen ===== -->
       <div data-reiter-inhalt="buchungen" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Schnelleingabe</h2>
+          <form id="schnell-formular" class="schnell-formular" autocomplete="off">
+            <input type="text" id="schnell-eingabe" aria-label="Schnelleingabe" placeholder="z. B. 54,20 Lebensmittel Wocheneinkauf">
+            <button type="submit" class="knopf-primaer">Speichern</button>
+          </form>
+          <p id="schnell-vorschau" class="schnell-vorschau" aria-live="polite"></p>
+          <details class="erklaerung">
+            <summary>So funktioniert die Schnelleingabe</summary>
+            <ul>
+              <li><code>54,20 Lebensmittel</code> → Ausgabe (ohne Vorzeichen ist es eine Ausgabe)</li>
+              <li><code>+2400 Gehalt</code> oder <code>2400 Gehalt</code> → Einnahme (an „Gehalt“ erkannt)</li>
+              <li><code>12,99 netflix</code> → Kategorie wird erkannt (hier: Abos)</li>
+              <li><code>30 tanken gestern</code> oder <code>30 tanken 12.3.</code> → mit Datum</li>
+              <li><code>18 pizza @giro</code> → bezahlt vom Posten „Girokonto“</li>
+              <li><code>200 giro > tagesgeld</code> → Umbuchung zwischen zwei Posten</li>
+            </ul>
+          </details>
+          <details class="erklaerung" id="liste-oeffnen">
+            <summary>Mehrere Zeilen auf einmal einfügen</summary>
+            <p class="hinweis">
+              Eine Buchung pro Zeile – im Format der Schnelleingabe oder aus einer Tabelle kopiert (Excel, Numbers:
+              Spalten mit Datum, Text und Betrag). Du siehst vorher eine Vorschau. IBANs werden automatisch entfernt.
+            </p>
+            <textarea id="liste-text" rows="6" placeholder="54,20 Lebensmittel&#10;12.11.2026	Tankstelle	-45,30&#10;+2400 Gehalt 1.11."></textarea>
+            <div class="formular" style="margin-top:12px">
+              <label>Beträge ohne Vorzeichen sind
+                <select id="liste-standardtyp">
+                  <option value="ausgabe">Ausgaben</option>
+                  <option value="einnahme">Einnahmen</option>
+                </select>
+              </label>
+              <label>Posten für alle Zeilen (optional)
+                <select id="liste-posten"></select>
+              </label>
+            </div>
+            <div class="tabelle-huelle" style="margin-top:12px"><table class="tabelle" id="liste-vorschau"></table></div>
+            <div class="knopfreihe" style="margin-top:12px">
+              <button type="button" id="liste-uebernehmen" class="knopf-primaer" disabled>Übernehmen</button>
+              <span id="liste-meldung" class="hinweis" style="margin:0;align-self:center"></span>
+            </div>
+          </details>
+        </section>
+
         <section class="karte">
           <h2>Neue Buchung</h2>
           <form id="formular" class="formular" autocomplete="off" novalidate>
@@ -176,10 +277,34 @@
             <label class="breit">Beschreibung (optional)
               <input type="text" id="eingabe-beschreibung" maxlength="120" placeholder="z. B. Wocheneinkauf">
             </label>
+            <label class="haken-feld" data-fuer="einnahme ausgabe umbuchung">
+              <input type="checkbox" id="eingabe-wiederholen">
+              <span>Wiederholen</span>
+            </label>
+            <div id="wiederholen-optionen" class="wiederholen-optionen breit" hidden>
+              <label>Rhythmus
+                <select id="eingabe-rhythmus">
+                  <option value="1">monatlich</option>
+                  <option value="3">vierteljährlich</option>
+                  <option value="12">jährlich</option>
+                </select>
+              </label>
+              <label>Bis (optional)
+                <input type="date" id="eingabe-wiederholen-bis">
+              </label>
+            </div>
             <button type="submit" class="knopf-primaer">Hinzufügen</button>
           </form>
           <p id="formular-info" class="hinweis formular-info"></p>
           <p id="formular-fehler" class="fehler" hidden></p>
+        </section>
+
+        <section class="karte">
+          <h2>Wiederkehrende Buchungen</h2>
+          <p class="hinweis">Werden an jedem Termin automatisch eingetragen, sobald du die App öffnest.</p>
+          <div class="tabelle-huelle">
+            <table class="tabelle" id="tabelle-wiederkehrend"></table>
+          </div>
         </section>
 
         <section class="karte">
@@ -242,10 +367,6 @@
       <div data-reiter-inhalt="auswertung" class="reiter-inhalt">
         <section class="karte">
           <h2 id="verlauf-titel">Verlauf</h2>
-          <div class="legende">
-            <span><i class="punkt einnahme"></i>Einnahmen</span>
-            <span><i class="punkt ausgabe"></i>Ausgaben</span>
-          </div>
           <div id="diagramm-verlauf" class="diagramm"></div>
           <div class="tabelle-huelle">
             <table class="tabelle" id="tabelle-verlauf"></table>
@@ -297,6 +418,262 @@
     </main>
   </div>
 
+  <!-- ============================================================
+       SPAREN
+       ============================================================ -->
+  <div id="ansicht-sparen" class="ansicht" hidden>
+    <header class="kopf">
+      <div>
+        <a href="#/" class="zurueck">← Hauptmenü</a>
+        <h1>Sparen</h1>
+      </div>
+    </header>
+
+    <nav class="reiter" aria-label="Bereiche von Sparen">
+      <button type="button" data-reiter="sparquote">Sparquote</button>
+      <button type="button" data-reiter="rechner">Rechner</button>
+      <button type="button" data-reiter="inflation">Inflation</button>
+      <button type="button" data-reiter="wissen">Wissen</button>
+    </nav>
+
+    <main>
+      <!-- ===== Reiter: Sparquote ===== -->
+      <div data-reiter-inhalt="sparquote" class="reiter-inhalt">
+        <p class="inflation-banner"></p>
+
+        <section class="karte">
+          <h2>Deine Sparquote</h2>
+          <p class="hinweis">
+            Der <strong>Cashflow</strong> (Einnahmen − Ausgaben) ist das, was du höchstens sparen kannst.
+            Die <strong>Sparquote</strong> ist der Teil deiner Einnahmen, den du wirklich zur Seite legst.
+            Entscheide selbst, wie viel Prozent es sein sollen – oft empfohlen werden 10–20 %.
+          </p>
+          <div class="formular" style="margin-bottom:16px">
+            <label>Ziel-Sparquote (% der Einnahmen)
+              <input type="text" id="sq-ziel" inputmode="decimal">
+            </label>
+          </div>
+          <div id="sq-kacheln" class="kacheln"></div>
+          <div id="sq-status" class="tipps" style="margin-top:16px"></div>
+        </section>
+
+        <section class="karte">
+          <h2>Was wird aus deinem Sparziel?</h2>
+          <p class="hinweis">Du sparst jeden Monat <strong id="sq-rate-text"></strong> (dein Ziel von oben). So entwickelt sich das Geld – in Euro und in heutiger Kaufkraft.</p>
+          <div class="formular" style="margin-bottom:16px">
+            <label>Zeitraum (Jahre)
+              <input type="text" id="sq-jahre" inputmode="numeric">
+            </label>
+            <label>Erwarteter Zins / Rendite p.a. (%)
+              <input type="text" id="sq-rendite" inputmode="decimal">
+            </label>
+            <label class="haken-feld">
+              <input type="checkbox" id="sq-start" checked>
+              <span>Heutige Ersparnisse als Startkapital</span>
+            </label>
+          </div>
+          <div id="sq-projektion-kacheln" class="kacheln"></div>
+          <p id="sq-realzins" class="hinweis" style="margin-top:12px"></p>
+          <div id="sq-diagramm" class="diagramm"></div>
+        </section>
+
+        <section class="karte">
+          <h2>Deine Konten und Anlagen</h2>
+          <p class="hinweis">
+            Trag ein, welchen Zins bzw. welche Rendite jedes Konto bringt. Liegt der Zins unter der Inflation,
+            ist der <strong>Realzins</strong> negativ: Das Geld wird zwar nicht weniger, kann aber weniger kaufen.
+            Vorschau über <span id="sq-konten-jahre"></span> Jahre ohne weitere Einzahlungen.
+          </p>
+          <div class="tabelle-huelle"><table class="tabelle" id="sq-konten"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Rechner ===== -->
+      <div data-reiter-inhalt="rechner" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Spar- und Investitionsrechner</h2>
+          <p class="hinweis">
+            Rechnet durch, was von einer Geldanlage oder Anschaffung nach Inflation übrig bleibt und ob sie sich
+            gegenüber einer Alternative lohnt. Starte mit einer Vorlage und passe die Annahmen an.
+          </p>
+          <div class="knopfreihe" id="rechner-vorlagen" style="margin-bottom:16px"></div>
+          <form id="rechner-formular" autocomplete="off" novalidate>
+            <div class="formular">
+              <label>Art
+                <select id="rechner-art">
+                  <option value="sparplan">Sparplan / Geldanlage</option>
+                  <option value="anschaffung">Anschaffung / Investition</option>
+                  <option value="bausparen">Bausparvertrag</option>
+                </select>
+              </label>
+              <label>Name der Berechnung
+                <input type="text" id="rechner-name" maxlength="60" placeholder="z. B. Sparplan Rente">
+              </label>
+              <label class="breit">Inflationsannahme für diese Berechnung
+                <select id="rechner-inflation"></select>
+                <span id="rechner-inflation-info" class="feld-hilfe"></span>
+              </label>
+            </div>
+            <p id="rechner-vorlage-info" class="hinweis formular-info"></p>
+            <div id="rechner-felder" class="formular" style="margin-top:12px"></div>
+            <div class="knopfreihe" style="margin-top:12px">
+              <button type="submit" class="knopf-primaer">Berechnung speichern</button>
+            </div>
+            <p id="rechner-fehler" class="fehler" hidden></p>
+          </form>
+        </section>
+
+        <div id="rechner-ergebnis" class="reiter-inhalt"></div>
+
+        <section class="karte">
+          <h2>Gespeicherte Berechnungen</h2>
+          <div class="tabelle-huelle"><table class="tabelle" id="rechner-liste"></table></div>
+        </section>
+        <p class="kleingedrucktes">
+          Modellrechnung mit deinen Annahmen – keine Anlageberatung. Renditen sind nicht garantiert; Risiken, Schwankungen
+          und Steuerdetails (Freibeträge, Teilfreistellung, Vorabpauschale) sind vereinfacht oder nicht berücksichtigt.
+        </p>
+      </div>
+
+      <!-- ===== Reiter: Inflation ===== -->
+      <div data-reiter-inhalt="inflation" class="reiter-inhalt">
+        <section class="kachel" id="inflation-aktuell"></section>
+
+        <section class="karte">
+          <h2>Mit welcher Inflation soll gerechnet werden?</h2>
+          <p class="hinweis">
+            Niemand kennt die Inflation der Zukunft. Deshalb kannst du wählen, wessen Erwartung du zugrunde legst.
+            Die Wahl gilt für alle Berechnungen im Bereich „Sparen“.
+          </p>
+          <div id="inflation-szenarien" class="szenarien"></div>
+          <div id="inflation-eigene-feld" class="formular" style="margin-top:12px" hidden>
+            <label>Eigene Inflationsannahme (% pro Jahr)
+              <input type="text" id="inflation-eigene" inputmode="decimal">
+            </label>
+          </div>
+        </section>
+
+        <section class="karte">
+          <h2>Statistische Auswertung aller Erwartungen</h2>
+          <p class="hinweis">
+            Alle Prognosen und Umfragewerte je Jahr zusammengefasst. Der <strong>Mittelwert</strong> ist der Durchschnitt,
+            der <strong>Median</strong> der mittlere Wert. Die <strong>Standardabweichung</strong> zeigt, wie weit die
+            Schätzungen auseinanderliegen – je größer, desto unsicherer. Daraus entstehen die Szenarien
+            „Mittelwert“, „Median“ sowie „untere“ und „obere Bandbreite“ (Mittelwert ∓ 1 Standardabweichung).
+          </p>
+          <div class="tabelle-huelle"><table class="tabelle" id="inflation-statistik"></table></div>
+          <p class="kleingedrucktes">
+            Umfragewerte werden dem Jahr zugeordnet, auf das sie sich vom Umfragezeitpunkt aus beziehen (z. B. „nächste
+            12 Monate“ aus einer Umfrage von 2026 → 2027). Jahre mit nur einem Wert gehen in „langfristig“ über.
+          </p>
+        </section>
+
+        <section class="karte">
+          <h2>Quellen: Prognosen und Umfragen</h2>
+          <p class="hinweis" id="inflation-stand"></p>
+          <div class="tabelle-huelle"><table class="tabelle" id="inflation-quellen"></table></div>
+          <p class="kleingedrucktes">
+            VPI = Verbraucherpreisindex (nationale Messung, Destatis); HVPI = harmonisierter Index für EU-Vergleiche.
+            Euroraum-Werte gelten für alle Euro-Länder zusammen, nicht nur für Deutschland. Prognosen sind
+            Einschätzungen zum jeweiligen Stand und werden regelmäßig überarbeitet.
+          </p>
+        </section>
+
+        <section class="karte">
+          <h2>Rückblick: Inflation in Deutschland</h2>
+          <div id="inflation-historie" class="diagramm"></div>
+          <p class="kleingedrucktes" id="inflation-historie-quelle"></p>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Wissen ===== -->
+      <div data-reiter-inhalt="wissen" class="reiter-inhalt">
+        <section class="karte wissen">
+          <h2>Die wichtigsten Begriffe – einfach erklärt</h2>
+
+          <details open>
+            <summary>Nominal und real</summary>
+            <p><strong>Nominal</strong> ist der Euro-Betrag, wie er auf dem Konto steht. <strong>Real</strong> heißt: in heutiger Kaufkraft gemessen – also wie viel du dir davon nach heutigen Preisen kaufen könntest.</p>
+            <p>Beispiel: In 10 Jahren hast du 12.000 €. Sind die Preise bis dahin um 25 % gestiegen, entspricht das real nur 12.000 € ÷ 1,25 = 9.600 € heutigem Geld.</p>
+          </details>
+
+          <details>
+            <summary>Inflation und Kaufkraft</summary>
+            <p>Inflation ist der durchschnittliche Anstieg der Preise. Bei 2 % Inflation kostet ein Warenkorb für 100 € nach einem Jahr 102 €. Geld, das unverzinst herumliegt, verliert dadurch jedes Jahr an Kaufkraft – nach 10 Jahren mit 2 % etwa 18 %.</p>
+          </details>
+
+          <details>
+            <summary>Realzins</summary>
+            <p>Der Realzins ist der Zins nach Abzug der Inflation. Genau gerechnet (Fisher-Gleichung): (1 + Zins) ÷ (1 + Inflation) − 1. Bei 2 % Zins und 3 % Inflation ist der Realzins etwa −1 %: Du bekommst zwar Zinsen, verlierst aber Kaufkraft.</p>
+          </details>
+
+          <details>
+            <summary>Zinseszins und Aufzinsen</summary>
+            <p>Aufzinsen heißt: einen heutigen Betrag in die Zukunft rechnen. Die Zinsen werden mitverzinst (Zinseszins). 1.000 € mit 5 % werden nach einem Jahr 1.050 €, nach zwei Jahren 1.102,50 €, nach 20 Jahren rund 2.653 €.</p>
+            <p>Faustregel 72: 72 ÷ Zinssatz ≈ Jahre bis zur Verdopplung. Bei 6 % also etwa 12 Jahre.</p>
+          </details>
+
+          <details>
+            <summary>Abzinsen und Barwert</summary>
+            <p>Abzinsen ist der umgekehrte Weg: Was ist ein Betrag in der Zukunft heute wert? 1.050 € in einem Jahr sind bei 5 % heute 1.000 € wert – denn 1.000 € heute angelegt ergeben in einem Jahr 1.050 €. Dieser heutige Wert heißt <strong>Barwert</strong>.</p>
+          </details>
+
+          <details>
+            <summary>Kalkulationszins (Vergleichszins)</summary>
+            <p>Mit diesem Zins wird abgezinst. Er steht für die beste Alternative, die du sonst hättest – z. B. Tagesgeld. Der Gedanke: Geld, das in einer Anschaffung steckt, kann nicht gleichzeitig Zinsen bringen (Opportunitätskosten).</p>
+          </details>
+
+          <details>
+            <summary>Kapitalwert</summary>
+            <p>Der Kapitalwert ist die Summe aller abgezinsten Zahlungen einer Investition – inklusive des Kaufpreises heute. <strong>Positiv</strong> heißt: Die Investition bringt mehr als die Alternative. <strong>Negativ</strong> heißt: Die Alternative wäre finanziell besser. Der Kapitalwert ist schon in heutigem Geld ausgedrückt.</p>
+          </details>
+
+          <details>
+            <summary>Interner Zinsfuß (Rendite)</summary>
+            <p>Der Zinssatz, bei dem der Kapitalwert genau null wäre – also die Rendite, die die Investition „von sich aus“ bringt. Liegt er über dem Kalkulationszins, lohnt sie sich. Zieht man die Inflation ab, erhält man die reale Rendite.</p>
+          </details>
+
+          <details>
+            <summary>Annuität (Vorteil bzw. Kosten pro Jahr)</summary>
+            <p>Der Kapitalwert gleichmäßig auf alle Jahre verteilt – inklusive Zinsen. Bei einem Auto zeigt das zum Beispiel, was die Nutzung pro Jahr wirklich kostet, wenn man Wertverlust, laufende Kosten und entgangene Zinsen zusammenrechnet.</p>
+          </details>
+
+          <details>
+            <summary>Mittelwert, Median und Standardabweichung</summary>
+            <p>Liegen mehrere Schätzungen vor, fasst man sie statistisch zusammen. Der <strong>Mittelwert</strong> ist der Durchschnitt aller Werte. Der <strong>Median</strong> ist der Wert in der Mitte der sortierten Liste – er bleibt stabil, wenn einzelne Schätzungen stark abweichen.</p>
+            <p>Die <strong>Standardabweichung</strong> misst die Streuung: Liegen alle Schätzungen nah beieinander, ist sie klein und die Erwartung recht sicher. Mittelwert ± eine Standardabweichung ergibt eine Bandbreite, in der bei normal verteilten Werten etwa zwei Drittel aller Schätzungen liegen. Der Rechner nutzt die Ränder dieser Bandbreite als „günstiges“ und „vorsichtiges“ Szenario.</p>
+          </details>
+
+          <details>
+            <summary>Verankerte Inflationserwartungen</summary>
+            <p>Erwartungen sind „verankert“, wenn Menschen und Unternehmen fest damit rechnen, dass die Inflation langfristig zum Ziel der Zentralbank zurückkehrt (bei der EZB: 2 %), auch wenn sie gerade höher ist. Dann steigen Löhne und Preise nicht immer weiter an. Sind sie „entankert“, kann sich hohe Inflation selbst verstärken – deshalb beobachtet die EZB die langfristigen Erwartungen genau.</p>
+          </details>
+
+          <details>
+            <summary>Cashflow und Sparquote</summary>
+            <p>Der Cashflow ist, was nach allen Ausgaben übrig bleibt. Die Sparquote ist der Anteil der Einnahmen, den du davon bewusst zurücklegst. Bewährt hat sich: direkt nach dem Gehaltseingang einen festen Betrag automatisch aufs Sparkonto umbuchen („erst sparen, dann ausgeben“).</p>
+          </details>
+
+          <details>
+            <summary>Bausparen</summary>
+            <p>Ein Bausparvertrag hat zwei Phasen. In der <strong>Sparphase</strong> zahlst du regelmäßig ein, bis ein Mindestguthaben erreicht ist (oft 40 % der Bausparsumme). Dann wird der Vertrag <strong>zugeteilt</strong>: Du bekommst die ganze Bausparsumme – dein Guthaben plus ein <strong>Bauspardarlehen</strong> für den Rest – und zahlst das Darlehen in der <strong>Darlehensphase</strong> mit festen Raten zurück.</p>
+            <p>Der Vorteil: Der Darlehenszins steht schon bei Vertragsabschluss fest. Steigen die Bankzinsen bis dahin, sparst du. Die Nachteile: Abschlussgebühr (meist 1–1,6 % der Bausparsumme), Kontoentgelte und ein niedriger Guthabenzins in der Sparphase. Ob es sich lohnt, hängt vor allem davon ab, wie hoch die Bankzinsen bei der Zuteilung sind – der Rechner zeigt dir die Schwelle.</p>
+            <p>Staatliche Förderung gibt es nur bis zu bestimmten Einkommensgrenzen: Wohnungsbauprämie (10 % auf bis zu 700 € pro Jahr) und Arbeitnehmer-Sparzulage für vermögenswirksame Leistungen (9 % auf bis zu 470 € pro Jahr). Als reine Geldanlage ohne Darlehen lohnt sich Bausparen meist nicht.</p>
+          </details>
+
+          <details>
+            <summary>Was der Rechner nicht berücksichtigt</summary>
+            <p>Risiken und Schwankungen (Kurse können fallen), Steuerdetails (Sparerpauschbetrag, Teilfreistellung bei Fonds, Vorabpauschale), Abschreibungen bei gewerblichen Investitionen und persönliche Umstände. Die Ergebnisse sind Modellrechnungen mit deinen Annahmen – keine Anlageberatung.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="inflationsdaten.js"></script>
+  <script src="diagramme.js"></script>
   <script src="app.js"></script>
+  <script src="erfassung.js"></script>
+  <script src="sparen.js"></script>
 </body>
 </html>

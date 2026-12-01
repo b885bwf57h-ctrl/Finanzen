@@ -1,16 +1,25 @@
 // =====================================================================
-// Mein Finanzplaner – die gesamte Logik der App
+// Mein Finanzplaner – Kern der App: Speichern, Hauptmenü, Finanzstatus
+//
+// Weitere Dateien:
+//   inflationsdaten.js – Inflationsprognosen mit Quellen
+//   erfassung.js       – Schnelleingabe, Liste einfügen, Schnellstart, wiederkehrende Buchungen
+//   sparen.js          – Bereich „Sparen“ (Sparquote, Rechner, Inflation, Wissen)
 //
 // Daten werden im "localStorage" des Browsers gespeichert, also nur
 // lokal auf diesem Rechner. Es wird nichts ins Internet geschickt.
 //
-// Datenmodell (Version 2):
+// Datenmodell (Version 2, um optionale Felder erweitert):
 //   posten:    Vermögen oder Schulden, z. B. Girokonto, Depot, Kredit
 //              { id, art: "vermoegen"|"schuld", name, gruppe, anfangCent, anfangDatum }
-//   buchungen: { id, typ, datum: "JJJJ-MM-TT", betragCent, beschreibung, ... }
+//              anfangCent = Stand am ENDE des Tages anfangDatum
+//   buchungen: { id, typ, datum: "JJJJ-MM-TT", betragCent, beschreibung, vorlageId?, ... }
 //     typ "einnahme"/"ausgabe": kategorie, postenId (optional)
 //     typ "umbuchung":          vonId, nachId  (z. B. Sparen, Tilgung)
 //     typ "wertaenderung":      postenId; betragCent = Änderung (+/-)
+//   wiederkehrend: Vorlagen für regelmäßige Buchungen (siehe erfassung.js)
+//   sparen:        Einstellungen des Sparen-Bereichs
+//   sparprojekte:  gespeicherte Berechnungen aus dem Spar-Rechner
 //
 // Alle Geldbeträge sind ganze Cent-Zahlen (Skill "geld-rechnen").
 // =====================================================================
@@ -41,7 +50,16 @@ const TEURE_GRUPPEN = new Set(['Dispo & Kreditkarte']);                         
 
 const MONATSNAMEN = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const TYP_NAMEN = { einnahme: 'Einnahme', ausgabe: 'Ausgabe', umbuchung: 'Umbuchung', wertaenderung: 'Wertanpassung' };
-const REITER = ['ueberblick', 'buchungen', 'posten', 'auswertung', 'daten'];
+const REITER = {
+  finanzen: ['ueberblick', 'schnellstart', 'buchungen', 'posten', 'auswertung', 'daten'],
+  sparen: ['sparquote', 'rechner', 'inflation', 'wissen'],
+};
+
+const STANDARD_SPAREN = { zielQuote: 10, inflationsArt: 'prognosen', eigeneInflation: 2.0, rendite: 2.0, jahre: 10, zinsen: {} };
+
+function leereDaten() {
+  return { posten: [], buchungen: [], wiederkehrend: [], sparen: { ...STANDARD_SPAREN, zinsen: {} }, sparprojekte: [] };
+}
 
 // ---------------------------------------------------------------------
 // Geld & Datum (siehe Skill "geld-rechnen")
@@ -159,21 +177,48 @@ function istGueltigeBuchung(b, postenIds) {
   }
 }
 
+function istGueltigeVorlage(v, postenIds) {
+  if (!v || typeof v !== 'object' || typeof v.id !== 'string') return false;
+  if (!Number.isInteger(v.betragCent) || v.betragCent <= 0) return false;
+  if (![1, 3, 12].includes(v.rhythmus) || !Number.isInteger(v.tag) || v.tag < 1 || v.tag > 31) return false;
+  if (!istDatum(v.start) || !istDatum(v.erzeugtBis) || (v.ende !== null && !istDatum(v.ende))) return false;
+  if (v.typ === 'einnahme' || v.typ === 'ausgabe') return typeof v.kategorie === 'string';
+  if (v.typ === 'umbuchung') return postenIds.has(v.vonId) && postenIds.has(v.nachId) && v.vonId !== v.nachId;
+  return false;
+}
+
+function bereinigeSparen(s) {
+  const e = { ...STANDARD_SPAREN, zinsen: {} };
+  if (!s || typeof s !== 'object') return e;
+  for (const feld of ['zielQuote', 'eigeneInflation', 'rendite', 'jahre']) {
+    if (Number.isFinite(s[feld])) e[feld] = s[feld];
+  }
+  if (typeof s.inflationsArt === 'string') e.inflationsArt = s.inflationsArt;
+  if (s.zinsen && typeof s.zinsen === 'object') {
+    for (const [id, wert] of Object.entries(s.zinsen)) if (Number.isFinite(wert)) e.zinsen[id] = wert;
+  }
+  return e;
+}
+
 // Prüft und repariert Daten (aus dem Speicher oder einer Sicherungsdatei).
 // Versteht Version 1 (nur eine Liste von Buchungen) und Version 2.
 function bereinige(roh) {
   const quelle = Array.isArray(roh) ? { posten: [], buchungen: roh } : (roh || {});
   const posten = (Array.isArray(quelle.posten) ? quelle.posten : []).filter(istGueltigerPosten);
   const ids = new Set(posten.map((p) => p.id));
+  // Einnahme/Ausgabe mit gelöschtem Posten: Verknüpfung entfernen
+  const ohneToteVerweise = (b) => ((b.typ === 'einnahme' || b.typ === 'ausgabe') && !ids.has(b.postenId) ? { ...b, postenId: null } : b);
   const buchungen = (Array.isArray(quelle.buchungen) ? quelle.buchungen : [])
     .map(alteBuchungUmwandeln)
     .filter((b) => istGueltigeBuchung(b, ids))
-    .map((b) => {
-      // Einnahme/Ausgabe mit gelöschtem Posten: Verknüpfung entfernen
-      if ((b.typ === 'einnahme' || b.typ === 'ausgabe') && !ids.has(b.postenId)) return { ...b, postenId: null };
-      return b;
-    });
-  return { posten, buchungen };
+    .map(ohneToteVerweise);
+  const wiederkehrend = (Array.isArray(quelle.wiederkehrend) ? quelle.wiederkehrend : [])
+    .filter((v) => istGueltigeVorlage(v, ids))
+    .map(ohneToteVerweise);
+  const sparprojekte = (Array.isArray(quelle.sparprojekte) ? quelle.sparprojekte : [])
+    .filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string'
+      && ['sparplan', 'anschaffung', 'bausparen'].includes(p.art));
+  return { posten, buchungen, wiederkehrend, sparen: bereinigeSparen(quelle.sparen), sparprojekte };
 }
 
 function ladeDaten() {
@@ -191,7 +236,7 @@ function ladeDaten() {
   } catch (fehler) {
     console.error('Daten konnten nicht geladen werden:', fehler);
   }
-  return { posten: [], buchungen: [] };
+  return leereDaten();
 }
 
 function speichere() {
@@ -241,11 +286,14 @@ function wirkungAufPosten(b, p) {
   }
 }
 
-// Stand eines Postens am Ende des angegebenen Tages
+// Stand eines Postens am Ende des angegebenen Tages.
+// Der Anfangsbestand gilt am Ende von anfangDatum und enthält alles bis dahin.
+// Deshalb zählen nur Buchungen NACH anfangDatum. Vor anfangDatum ist der Stand unbekannt (0).
 function standAm(p, datum) {
-  let stand = p.anfangDatum <= datum ? p.anfangCent : 0;
+  if (datum < p.anfangDatum) return 0;
+  let stand = p.anfangCent;
   for (const b of daten.buchungen) {
-    if (b.datum <= datum) stand += wirkungAufPosten(b, p);
+    if (b.datum > p.anfangDatum && b.datum <= datum) stand += wirkungAufPosten(b, p);
   }
   return stand;
 }
@@ -267,7 +315,8 @@ function bilanzAm(datum) {
 }
 
 function verwendungen(postenId) {
-  return daten.buchungen.filter((b) => b.postenId === postenId || b.vonId === postenId || b.nachId === postenId).length;
+  const nutzt = (b) => b.postenId === postenId || b.vonId === postenId || b.nachId === postenId;
+  return daten.buchungen.filter(nutzt).length + daten.wiederkehrend.filter(nutzt).length;
 }
 
 // Durchschnittliche Ausgaben pro Monat: dieser und die 2 Monate davor,
@@ -344,7 +393,7 @@ function erzeugeEmpfehlungen(liste, z) {
 
   if (fluss.length === 0 && !hatPosten) {
     return [{ stufe: 'hinweis', titel: 'Los geht’s',
-      text: 'Trage unter „Buchungen“ deine ersten Einnahmen und Ausgaben ein oder lade unter „Daten“ Beispieldaten. Danach erscheinen hier Auswertungen und Tipps.' }];
+      text: 'Am schnellsten geht es mit dem „Schnellstart“: ein paar Fragen, und deine Bilanz steht. Oder trag unter „Buchungen“ einzelne Einnahmen und Ausgaben ein bzw. lade unter „Daten“ Beispieldaten.' }];
   }
 
   if (!hatPosten) {
@@ -484,6 +533,8 @@ const vorzeichenKlasse = (cent) => (cent > 0 ? 'positiv' : cent < 0 ? 'negativ' 
 
 function zeigeMenue() {
   const heute = heuteAlsText();
+  const [j, m, t] = heute.split('-').map(Number);
+  $('menue-datum').textContent = new Date(j, m - 1, t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const netto = $('menue-netto');
   if (daten.posten.length > 0) {
     const wert = bilanzAm(heute).netto;
@@ -498,6 +549,13 @@ function zeigeMenue() {
   const cf = $('menue-cashflow');
   cf.textContent = monat.length ? centZuText(cashflow) : '–';
   cf.className = monat.length ? vorzeichenKlasse(cashflow) : '';
+
+  $('menue-sparquote').textContent = `${String(daten.sparen.zielQuote).replace('.', ',')} %`;
+  const veraltet = datenWarnung();   // sparen.js
+  $('menue-inflation-titel').textContent = `Inflation (${INFLATION_AKTUELL.zeitraum.replace(' (vorläufig)', '')})`;
+  $('menue-inflation').textContent = `${String(INFLATION_AKTUELL.wert).replace('.', ',')} %${veraltet ? ' ⚠' : ''}`;
+  $('menue-inflation').className = veraltet ? 'warntext' : '';
+  $('menue-inflation').title = veraltet || '';
 }
 
 // ---------------------------------------------------------------------
@@ -603,10 +661,13 @@ function zeige503020(liste) {
     const ok = z.hoechstens ? anteil <= z.ziel : anteil >= z.ziel;
     const fuellung = el('div', { class: 'balken-fuellung' });
     fuellung.style.width = `${Math.min(100, anteil * 100)}%`;
-    fuellung.style.background = ok ? 'var(--einnahme)' : 'var(--warnung)';
+    fuellung.style.background = ok ? 'var(--status-gut)' : 'var(--status-warnung)';
     return el('div', { class: 'balken-zeile' }, [
       el('div', { class: 'balken-kopf' }, [
-        el('span', { text: `${z.name} (${z.hoechstens ? 'max.' : 'min.'} ${prozent(z.ziel)})` }),
+        el('span', {}, [
+          el('span', { class: `status-symbol ${ok ? 'gut' : 'warnung'}`, 'aria-label': ok ? 'erreicht' : 'nicht erreicht', text: ok ? '✓' : '!' }),
+          `${z.name} (${z.hoechstens ? 'max.' : 'min.'} ${prozent(z.ziel)})`,
+        ]),
         el('span', { class: 'wert', text: `${centZuText(z.wert)} · ${prozent(anteil)}` }),
       ]),
       el('div', { class: 'balken-spur' }, fuellung),
@@ -619,66 +680,6 @@ function zeige503020(liste) {
 // ---------------------------------------------------------------------
 // Anzeige: Auswertung
 // ---------------------------------------------------------------------
-
-// Balkendiagramm als SVG. abschnitte: [{ name, werte: [cent, ...] }]
-// serien: [{ titel, klasse }] – klasse darf auch eine Funktion (wert -> klasse) sein
-function zeichneBalkendiagramm(behaelter, abschnitte, serien) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const breite = 720, hoehe = 240;
-  const rand = { oben: 10, rechts: 10, unten: 28, links: 72 };
-  const innenB = breite - rand.links - rand.rechts;
-  const innenH = hoehe - rand.oben - rand.unten;
-
-  const alleWerte = abschnitte.flatMap((a) => a.werte);
-  let maximum = Math.max(0, ...alleWerte);
-  const minimum = Math.min(0, ...alleWerte);
-  if (maximum === minimum) maximum = 10000;
-  const y = (wert) => rand.oben + ((maximum - wert) / (maximum - minimum)) * innenH;
-
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${breite} ${hoehe}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', serien.map((s) => s.titel).join(' und '));
-
-  const svgEl = (tag, attrs, text, eltern = svg) => {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (text !== undefined) e.textContent = text;
-    eltern.append(e);
-    return e;
-  };
-
-  // Hilfslinien mit Beschriftung
-  const linien = minimum < 0 ? [maximum, 0, minimum] : [maximum, maximum / 2, 0];
-  for (const wert of linien) {
-    const yy = y(wert);
-    svgEl('line', { x1: rand.links, x2: breite - rand.rechts, y1: yy, y2: yy, class: wert === 0 ? 'nulllinie' : 'achse' });
-    svgEl('text', { x: rand.links - 8, y: yy + 4, 'text-anchor': 'end', class: 'beschriftung' }, centZuKurztext(wert));
-  }
-
-  if (abschnitte.length === 0) {
-    svgEl('text', { x: breite / 2, y: hoehe / 2, 'text-anchor': 'middle', class: 'beschriftung' }, 'Noch keine Daten');
-  }
-
-  const gruppeB = innenB / Math.max(abschnitte.length, 1);
-  const balkenB = Math.min(24, (gruppeB * 0.7) / serien.length);
-
-  abschnitte.forEach((a, i) => {
-    const mitte = rand.links + gruppeB * i + gruppeB / 2;
-    const start = mitte - (balkenB * serien.length + (serien.length - 1) * 2) / 2;
-    a.werte.forEach((wert, s) => {
-      const klasse = typeof serien[s].klasse === 'function' ? serien[s].klasse(wert) : serien[s].klasse;
-      const r = svgEl('rect', {
-        x: start + s * (balkenB + 2), y: Math.min(y(wert), y(0)),
-        width: balkenB, height: Math.abs(y(wert) - y(0)), rx: 2, class: klasse,
-      });
-      svgEl('title', {}, `${a.name}: ${serien[s].titel} ${centZuText(wert)}`, r);
-    });
-    svgEl('text', { x: mitte, y: hoehe - 8, 'text-anchor': 'middle', class: 'beschriftung' }, a.name);
-  });
-
-  behaelter.replaceChildren(svg);
-}
 
 function zeigeVerlauf() {
   const jahr = $('filter-jahr').value;
@@ -696,9 +697,13 @@ function zeigeVerlauf() {
     return { name: a.name, ein, aus, cashflow: ein - aus };
   });
 
-  zeichneBalkendiagramm($('diagramm-verlauf'),
-    zeilen.map((z) => ({ name: z.name, werte: [z.ein, z.aus] })),
-    [{ titel: 'Einnahmen', klasse: 'balken-einnahme' }, { titel: 'Ausgaben', klasse: 'balken-ausgabe' }]);
+  zeichneDiagramm($('diagramm-verlauf'), {
+    art: 'balken', titel: 'Einnahmen und Ausgaben', beschriftungen: zeilen.map((z) => z.name),
+    serien: [
+      { name: 'Einnahmen', werte: zeilen.map((z) => z.ein), farbe: 'var(--serie-1)' },
+      { name: 'Ausgaben', werte: zeilen.map((z) => z.aus), farbe: 'var(--serie-2)' },
+    ],
+  });
 
   const kopf = el('tr', {}, [
     el('th', { text: jahr === 'alle' ? 'Jahr' : 'Monat' }),
@@ -724,7 +729,7 @@ function zeigeKategorien(behaelter, liste, typ) {
     return;
   }
 
-  const farbe = typ === 'einnahme' ? 'var(--einnahme)' : 'var(--ausgabe)';
+  const farbe = typ === 'einnahme' ? 'var(--serie-1)' : 'var(--serie-2)';
   const zeilen = [...summen.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([kategorie, wert]) => {
@@ -770,9 +775,10 @@ function zeigeNettoVerlauf() {
     $('netto-titel').textContent = `Entwicklung des Nettovermögens ${jahr}`;
   }
 
-  zeichneBalkendiagramm(behaelter,
-    abschnitte.map((a) => ({ name: a.name, werte: [bilanzAm(a.stichtag).netto] })),
-    [{ titel: 'Nettovermögen', klasse: (wert) => (wert >= 0 ? 'balken-einnahme' : 'balken-ausgabe') }]);
+  zeichneDiagramm(behaelter, {
+    art: 'balken', titel: 'Nettovermögen', beschriftungen: abschnitte.map((a) => a.name),
+    serien: [{ name: 'Nettovermögen', werte: abschnitte.map((a) => bilanzAm(a.stichtag).netto), farbe: (wert) => (wert >= 0 ? 'var(--pos)' : 'var(--neg)') }],
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -814,7 +820,10 @@ function zeigeBuchungsliste(liste) {
     knopf.addEventListener('click', () => loescheBuchung(b.id));
     return el('tr', {}, [
       el('td', { text: datumDeutsch(b.datum) }),
-      el('td', {}, el('span', { class: 'art-marke', text: TYP_NAMEN[b.typ] })),
+      el('td', {}, [
+        el('span', { class: 'art-marke', text: TYP_NAMEN[b.typ] }),
+        b.vorlageId ? el('span', { class: 'art-marke wiederkehrend', title: 'Automatisch aus einer wiederkehrenden Buchung', text: '↻' }) : null,
+      ]),
       el('td', { text: details }),
       el('td', { text: posten }),
       el('td', { class: 'umbruch', text: b.beschreibung || '' }),
@@ -852,6 +861,7 @@ function aktualisiereFormular() {
   document.querySelectorAll('#formular [data-fuer]').forEach((feld) => {
     feld.hidden = !feld.dataset.fuer.split(' ').includes(typ);
   });
+  $('wiederholen-optionen').hidden = typ === 'wertaenderung' || !$('eingabe-wiederholen').checked;
   fuelleKategorien();
   fuellePostenAuswahl($('eingabe-posten'), '– kein Posten –');
   fuellePostenAuswahl($('eingabe-von'), null);
@@ -982,7 +992,7 @@ function loeschePosten(id) {
   const p = findePosten(id);
   const anzahl = verwendungen(id);
   if (anzahl > 0) {
-    alert(`„${p.name}“ wird in ${anzahl} Buchung(en) verwendet. Lösche zuerst diese Buchungen.`);
+    alert(`„${p.name}“ wird in ${anzahl} Buchung(en) bzw. wiederkehrenden Buchungen verwendet. Lösche zuerst diese.`);
     return;
   }
   if (!confirm(`Posten „${p.name}“ wirklich löschen?`)) return;
@@ -1030,7 +1040,15 @@ function fuegeBuchungHinzu(ereignis) {
   }
   fehler.hidden = true;
 
-  daten.buchungen.push({ id: neueId(), ...buchung, beschreibung });
+  if ($('eingabe-wiederholen').checked && typ !== 'wertaenderung') {
+    // Wiederkehrende Buchung anlegen (erfassung.js); fällige Termine werden sofort eingetragen
+    const ende = $('eingabe-wiederholen-bis').value || null;
+    if (ende && ende < datum) return zeigeFehler('Das Enddatum liegt vor dem ersten Termin.');
+    erstelleVorlage({ ...buchung, beschreibung }, Number($('eingabe-rhythmus').value), ende);
+    $('eingabe-wiederholen').checked = false;
+  } else {
+    daten.buchungen.push({ id: neueId(), ...buchung, beschreibung });
+  }
   speichere();
 
   $('eingabe-betrag').value = '';
@@ -1096,7 +1114,7 @@ function ladeBeispieldaten() {
   const heute = heuteAlsText();
   const jahr = heute.slice(0, 4);
   const bisMonat = Number(heute.slice(5, 7));
-  const start = `${jahr}-01-01`;
+  const start = `${Number(jahr) - 1}-12-31`; // Kontostände zum Jahreswechsel
   const zufallCent = (minCent, maxCent) => minCent + Math.floor(Math.random() * (maxCent - minCent + 1));
 
   const posten = {
@@ -1144,8 +1162,8 @@ function ladeBeispieldaten() {
 }
 
 function loescheAlles() {
-  if (!confirm('ALLE Posten und Buchungen löschen? Das kann nicht rückgängig gemacht werden (außer mit einer Sicherung).')) return;
-  daten = { posten: [], buchungen: [] };
+  if (!confirm('ALLE Daten löschen (Posten, Buchungen, wiederkehrende Buchungen, Spar-Berechnungen und Einstellungen)? Das kann nicht rückgängig gemacht werden (außer mit einer Sicherung).')) return;
+  daten = leereDaten();
   speichere();
   setzePostenFormularZurueck();
   aktualisiere();
@@ -1174,21 +1192,26 @@ function aktualisiere() {
   zeigeBuchungsliste(liste);
   zeigePostenListen();
   aktualisiereFormular();
+  zeigeWiederkehrende();   // erfassung.js
+  aktualisiereSparen();    // sparen.js
 }
 
-// Adresse (#/ oder #/finanzen/<reiter>) entscheidet, was angezeigt wird.
+const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen' };
+const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen' };
+
+// Adresse (#/, #/finanzen/<reiter> oder #/sparen/<reiter>) entscheidet, was angezeigt wird.
 // So funktioniert auch der Zurück-Knopf des Browsers.
 function zeigeAnsicht() {
-  const [bereich, reiter] = location.hash.replace(/^#\/?/, '').split('/');
-  const inFinanzen = bereich === 'finanzen';
-  $('ansicht-menue').hidden = inFinanzen;
-  $('ansicht-finanzen').hidden = !inFinanzen;
+  let [bereich, reiter] = location.hash.replace(/^#\/?/, '').split('/');
+  if (!ANSICHTEN[bereich]) bereich = '';
+  for (const [name, id] of Object.entries(ANSICHTEN)) $(id).hidden = name !== bereich;
 
-  if (inFinanzen) {
-    const aktiv = REITER.includes(reiter) ? reiter : 'ueberblick';
-    document.querySelectorAll('[data-reiter]').forEach((k) => k.setAttribute('aria-selected', String(k.dataset.reiter === aktiv)));
-    document.querySelectorAll('[data-reiter-inhalt]').forEach((b) => { b.hidden = b.dataset.reiterInhalt !== aktiv; });
-    document.title = 'Finanzübersicht – Mein Finanzplaner';
+  if (bereich) {
+    const aktiv = REITER[bereich].includes(reiter) ? reiter : REITER[bereich][0];
+    const ansicht = $(ANSICHTEN[bereich]);
+    ansicht.querySelectorAll('[data-reiter]').forEach((k) => k.setAttribute('aria-selected', String(k.dataset.reiter === aktiv)));
+    ansicht.querySelectorAll('[data-reiter-inhalt]').forEach((b) => { b.hidden = b.dataset.reiterInhalt !== aktiv; });
+    document.title = `${TITEL[bereich]} – Mein Finanzplaner`;
   } else {
     document.title = 'Mein Finanzplaner';
   }
@@ -1197,28 +1220,46 @@ function zeigeAnsicht() {
 }
 
 // ---------------------------------------------------------------------
-// Start
+// Start (erst wenn alle Skript-Dateien geladen sind)
 // ---------------------------------------------------------------------
 
-$('eingabe-datum').value = heuteAlsText();
-setzePostenFormularZurueck();
+function starteApp() {
+  $('eingabe-datum').value = heuteAlsText();
+  setzePostenFormularZurueck();
 
-$('eingabe-typ').addEventListener('change', () => { $('formular-fehler').hidden = true; aktualisiereFormular(); });
-$('eingabe-datum').addEventListener('change', aktualisiereFormular);
-$('eingabe-wert-posten').addEventListener('change', aktualisiereFormular);
-$('formular').addEventListener('submit', fuegeBuchungHinzu);
-$('posten-formular').addEventListener('submit', speicherePosten);
-$('posten-art').addEventListener('change', fuelleGruppen);
-$('posten-abbrechen').addEventListener('click', setzePostenFormularZurueck);
-$('filter-jahr').addEventListener('change', aktualisiere);
-$('filter-monat').addEventListener('change', aktualisiere);
-$('knopf-export').addEventListener('click', exportiere);
-$('eingabe-import').addEventListener('change', importiere);
-$('knopf-beispiel').addEventListener('click', ladeBeispieldaten);
-$('knopf-loeschen').addEventListener('click', loescheAlles);
-document.querySelectorAll('[data-reiter]').forEach((knopf) => {
-  knopf.addEventListener('click', () => { location.hash = `#/finanzen/${knopf.dataset.reiter}`; });
-});
-window.addEventListener('hashchange', zeigeAnsicht);
+  $('eingabe-typ').addEventListener('change', () => { $('formular-fehler').hidden = true; aktualisiereFormular(); });
+  $('eingabe-datum').addEventListener('change', aktualisiereFormular);
+  $('eingabe-wert-posten').addEventListener('change', aktualisiereFormular);
+  $('formular').addEventListener('submit', fuegeBuchungHinzu);
+  $('posten-formular').addEventListener('submit', speicherePosten);
+  $('posten-art').addEventListener('change', fuelleGruppen);
+  $('posten-abbrechen').addEventListener('click', setzePostenFormularZurueck);
+  $('filter-jahr').addEventListener('change', aktualisiere);
+  $('filter-monat').addEventListener('change', aktualisiere);
+  $('knopf-export').addEventListener('click', exportiere);
+  $('eingabe-import').addEventListener('change', importiere);
+  $('knopf-beispiel').addEventListener('click', ladeBeispieldaten);
+  $('knopf-loeschen').addEventListener('click', loescheAlles);
+  document.querySelectorAll('[data-reiter]').forEach((knopf) => {
+    const bereich = knopf.closest('.ansicht').id === 'ansicht-sparen' ? 'sparen' : 'finanzen';
+    knopf.addEventListener('click', () => { location.hash = `#/${bereich}/${knopf.dataset.reiter}`; });
+  });
+  window.addEventListener('hashchange', zeigeAnsicht);
 
-zeigeAnsicht();
+  // Diagramme passen sich der Fensterbreite an: bei Größenänderung neu zeichnen
+  let letzteBreite = window.innerWidth, zeitgeber = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(zeitgeber);
+    zeitgeber = setTimeout(() => { if (window.innerWidth !== letzteBreite) { letzteBreite = window.innerWidth; aktualisiere(); } }, 200);
+  });
+
+  starteErfassung();  // erfassung.js
+  starteSparen();     // sparen.js
+
+  // Fällige wiederkehrende Buchungen seit dem letzten Öffnen eintragen
+  if (erzeugeFaelligeBuchungen() > 0) speichere();
+
+  zeigeAnsicht();
+}
+
+document.addEventListener('DOMContentLoaded', starteApp);
