@@ -3,134 +3,299 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Finanzübersicht</title>
+  <title>Mein Finanzplaner</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="kopf">
-    <h1>Finanzübersicht</h1>
-    <div class="filter">
-      <label>Jahr
-        <select id="filter-jahr"></select>
-      </label>
-      <label>Monat
-        <select id="filter-monat">
-          <option value="alle">Ganzes Jahr</option>
-          <option value="01">Januar</option>
-          <option value="02">Februar</option>
-          <option value="03">März</option>
-          <option value="04">April</option>
-          <option value="05">Mai</option>
-          <option value="06">Juni</option>
-          <option value="07">Juli</option>
-          <option value="08">August</option>
-          <option value="09">September</option>
-          <option value="10">Oktober</option>
-          <option value="11">November</option>
-          <option value="12">Dezember</option>
-        </select>
-      </label>
-    </div>
-  </header>
 
-  <main>
-    <!-- Kennzahlen -->
-    <section class="kacheln">
-      <div class="kachel">
-        <span class="kachel-titel">Einnahmen</span>
-        <span class="kachel-wert positiv" id="summe-einnahmen">0 €</span>
+  <!-- ============================================================
+       HAUPTMENÜ
+       ============================================================ -->
+  <div id="ansicht-menue" class="ansicht">
+    <header class="kopf">
+      <div>
+        <p class="untertitel">Hauptmenü</p>
+        <h1>Mein Finanzplaner</h1>
       </div>
-      <div class="kachel">
-        <span class="kachel-titel">Ausgaben</span>
-        <span class="kachel-wert negativ" id="summe-ausgaben">0 €</span>
-      </div>
-      <div class="kachel">
-        <span class="kachel-titel">Cashflow (Einnahmen − Ausgaben)</span>
-        <span class="kachel-wert" id="summe-cashflow">0 €</span>
-      </div>
-      <div class="kachel">
-        <span class="kachel-titel">Sparquote</span>
-        <span class="kachel-wert" id="sparquote">–</span>
-      </div>
-    </section>
+    </header>
 
-    <!-- Neue Buchung -->
-    <section class="karte">
-      <h2>Neue Buchung</h2>
-      <form id="formular" class="formular" autocomplete="off">
-        <label>Art
-          <select id="eingabe-typ">
-            <option value="ausgabe">Ausgabe</option>
-            <option value="einnahme">Einnahme</option>
+    <main>
+      <section class="menue-raster">
+        <a href="#/finanzen/ueberblick" class="menue-kachel">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <h2>Finanzübersicht</h2>
+          <p class="hinweis">Vermögen, Schulden, Einnahmen und Ausgaben auf einen Blick – mit Auswertungen und Spartipps.</p>
+          <dl class="menue-werte">
+            <div><dt>Nettovermögen heute</dt><dd id="menue-netto">–</dd></div>
+            <div><dt>Cashflow diesen Monat</dt><dd id="menue-cashflow">–</dd></div>
+          </dl>
+          <span class="menue-oeffnen">Öffnen →</span>
+        </a>
+
+        <div class="menue-kachel gesperrt" aria-disabled="true">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <h2>Weitere Bereiche</h2>
+          <p class="hinweis">Hier kommen später weitere Funktionen dazu.</p>
+          <span class="abzeichen">Demnächst</span>
+        </div>
+      </section>
+
+      <p class="datenschutz-hinweis">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Ohne Kontoverbindung: Deine Daten bleiben nur auf diesem Rechner.
+      </p>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       FINANZÜBERSICHT
+       ============================================================ -->
+  <div id="ansicht-finanzen" class="ansicht" hidden>
+    <header class="kopf">
+      <div>
+        <a href="#/" class="zurueck">← Hauptmenü</a>
+        <h1>Finanzübersicht</h1>
+      </div>
+      <div class="filter">
+        <label>Jahr
+          <select id="filter-jahr"></select>
+        </label>
+        <label>Monat
+          <select id="filter-monat">
+            <option value="alle">Ganzes Jahr</option>
+            <option value="01">Januar</option>
+            <option value="02">Februar</option>
+            <option value="03">März</option>
+            <option value="04">April</option>
+            <option value="05">Mai</option>
+            <option value="06">Juni</option>
+            <option value="07">Juli</option>
+            <option value="08">August</option>
+            <option value="09">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Dezember</option>
           </select>
         </label>
-        <label>Datum
-          <input type="date" id="eingabe-datum" required>
-        </label>
-        <label>Betrag (€)
-          <input type="text" id="eingabe-betrag" inputmode="decimal" placeholder="z. B. 12,50" required>
-        </label>
-        <label>Kategorie
-          <select id="eingabe-kategorie"></select>
-        </label>
-        <label class="breit">Beschreibung (optional)
-          <input type="text" id="eingabe-beschreibung" maxlength="120" placeholder="z. B. Wocheneinkauf">
-        </label>
-        <button type="submit" class="knopf-primaer">Hinzufügen</button>
-      </form>
-      <p id="formular-fehler" class="fehler" hidden></p>
-    </section>
-
-    <!-- Verlauf -->
-    <section class="karte">
-      <h2 id="verlauf-titel">Verlauf</h2>
-      <div class="legende">
-        <span><i class="punkt einnahme"></i>Einnahmen</span>
-        <span><i class="punkt ausgabe"></i>Ausgaben</span>
       </div>
-      <div id="diagramm-verlauf" class="diagramm"></div>
-      <div class="tabelle-huelle">
-        <table class="tabelle" id="tabelle-verlauf"></table>
-      </div>
-    </section>
+    </header>
 
-    <!-- Wohin / Woher -->
-    <div class="zweispaltig">
-      <section class="karte">
-        <h2>Wohin ist das Geld geflossen?</h2>
-        <div id="kategorien-ausgaben" class="balkenliste"></div>
-      </section>
-      <section class="karte">
-        <h2>Woher kam das Geld?</h2>
-        <div id="kategorien-einnahmen" class="balkenliste"></div>
-      </section>
-    </div>
+    <nav class="reiter" aria-label="Bereiche der Finanzübersicht">
+      <button type="button" data-reiter="ueberblick">Überblick</button>
+      <button type="button" data-reiter="buchungen">Buchungen</button>
+      <button type="button" data-reiter="posten">Vermögen &amp; Schulden</button>
+      <button type="button" data-reiter="auswertung">Auswertung</button>
+      <button type="button" data-reiter="daten">Daten</button>
+    </nav>
 
-    <!-- Buchungsliste -->
-    <section class="karte">
-      <h2>Buchungen im Zeitraum</h2>
-      <div class="tabelle-huelle">
-        <table class="tabelle" id="tabelle-buchungen"></table>
-      </div>
-    </section>
+    <main>
+      <!-- ===== Reiter: Überblick ===== -->
+      <div data-reiter-inhalt="ueberblick" class="reiter-inhalt">
+        <section class="kacheln">
+          <div class="kachel">
+            <span class="kachel-titel">Einnahmen</span>
+            <span class="kachel-wert positiv" id="summe-einnahmen">0,00 €</span>
+          </div>
+          <div class="kachel">
+            <span class="kachel-titel">Ausgaben</span>
+            <span class="kachel-wert negativ" id="summe-ausgaben">0,00 €</span>
+          </div>
+          <div class="kachel">
+            <span class="kachel-titel">Cashflow (Einnahmen − Ausgaben)</span>
+            <span class="kachel-wert" id="summe-cashflow">0,00 €</span>
+          </div>
+          <div class="kachel">
+            <span class="kachel-titel">Sparquote</span>
+            <span class="kachel-wert" id="sparquote">–</span>
+          </div>
+        </section>
 
-    <!-- Datensicherung -->
-    <section class="karte">
-      <h2>Datensicherung</h2>
-      <p class="hinweis">
-        Deine Daten liegen nur in diesem Browser auf diesem Rechner. Erstelle ab und zu eine
-        Sicherung (JSON-Datei), z. B. bevor du den Browserverlauf löschst.
-      </p>
-      <div class="knopfreihe">
-        <button type="button" id="knopf-export">Sicherung herunterladen</button>
-        <label class="knopf-datei">Sicherung einspielen
-          <input type="file" id="eingabe-import" accept="application/json,.json" hidden>
-        </label>
-        <button type="button" id="knopf-beispiel">Beispieldaten laden</button>
-        <button type="button" id="knopf-loeschen" class="knopf-gefahr">Alle Daten löschen</button>
+        <section class="karte">
+          <div class="karten-kopf">
+            <h2>Meine Bilanz</h2>
+            <span class="hinweis" id="bilanz-stichtag"></span>
+          </div>
+          <div id="bilanz"></div>
+        </section>
+
+        <div class="zweispaltig">
+          <section class="karte">
+            <h2>Tipps für dich</h2>
+            <div id="empfehlungen" class="tipps"></div>
+            <p class="kleingedrucktes">Allgemeine Faustregeln, berechnet aus deinen Einträgen – keine Finanzberatung.</p>
+          </section>
+          <section class="karte">
+            <h2>50/30/20-Check</h2>
+            <p class="hinweis">Faustregel: höchstens 50 % der Einnahmen für Notwendiges, höchstens 30 % für Wünsche, mindestens 20 % sparen.</p>
+            <div id="regel-503020" class="balkenliste"></div>
+          </section>
+        </div>
       </div>
-    </section>
-  </main>
+
+      <!-- ===== Reiter: Buchungen ===== -->
+      <div data-reiter-inhalt="buchungen" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Neue Buchung</h2>
+          <form id="formular" class="formular" autocomplete="off" novalidate>
+            <label>Art
+              <select id="eingabe-typ">
+                <option value="ausgabe">Ausgabe</option>
+                <option value="einnahme">Einnahme</option>
+                <option value="umbuchung">Umbuchung (Sparen, Tilgung …)</option>
+                <option value="wertaenderung">Wertanpassung (Depot, Auto …)</option>
+              </select>
+            </label>
+            <label>Datum
+              <input type="date" id="eingabe-datum">
+            </label>
+            <label data-fuer="einnahme ausgabe umbuchung">Betrag (€)
+              <input type="text" id="eingabe-betrag" inputmode="decimal" placeholder="z. B. 12,50">
+            </label>
+            <label data-fuer="einnahme ausgabe">Kategorie
+              <select id="eingabe-kategorie"></select>
+            </label>
+            <label data-fuer="einnahme ausgabe"><span id="label-posten">Bezahlt von (optional)</span>
+              <select id="eingabe-posten"></select>
+            </label>
+            <label data-fuer="umbuchung">Von
+              <select id="eingabe-von"></select>
+            </label>
+            <label data-fuer="umbuchung">Nach
+              <select id="eingabe-nach"></select>
+            </label>
+            <label data-fuer="wertaenderung">Posten
+              <select id="eingabe-wert-posten"></select>
+            </label>
+            <label data-fuer="wertaenderung"><span id="label-neuer-stand">Neuer Stand (€)</span>
+              <input type="text" id="eingabe-neuer-stand" inputmode="decimal" placeholder="z. B. 2.300,00">
+            </label>
+            <label class="breit">Beschreibung (optional)
+              <input type="text" id="eingabe-beschreibung" maxlength="120" placeholder="z. B. Wocheneinkauf">
+            </label>
+            <button type="submit" class="knopf-primaer">Hinzufügen</button>
+          </form>
+          <p id="formular-info" class="hinweis formular-info"></p>
+          <p id="formular-fehler" class="fehler" hidden></p>
+        </section>
+
+        <section class="karte">
+          <h2>Buchungen im Zeitraum</h2>
+          <div class="tabelle-huelle">
+            <table class="tabelle" id="tabelle-buchungen"></table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Vermögen & Schulden ===== -->
+      <div data-reiter-inhalt="posten" class="reiter-inhalt">
+        <section class="karte">
+          <h2 id="posten-titel">Neuer Posten</h2>
+          <p class="hinweis">
+            Ein Posten ist alles, was du besitzt (z. B. Girokonto, Tagesgeld, Depot) oder schuldest
+            (z. B. Kredit, Dispo). Trag den Stand an einem Stichtag ein – danach ändern deine Buchungen
+            den Stand automatisch. Kontonummern brauchst du nicht.
+          </p>
+          <form id="posten-formular" class="formular" autocomplete="off" novalidate>
+            <label>Art
+              <select id="posten-art">
+                <option value="vermoegen">Vermögen</option>
+                <option value="schuld">Schulden</option>
+              </select>
+            </label>
+            <label>Name
+              <input type="text" id="posten-name" maxlength="60" placeholder="z. B. Girokonto">
+            </label>
+            <label>Gruppe
+              <select id="posten-gruppe"></select>
+            </label>
+            <label><span id="label-anfang">Stand (€)</span>
+              <input type="text" id="posten-anfang" inputmode="decimal" placeholder="z. B. 1.250,00">
+            </label>
+            <label>Stand vom
+              <input type="date" id="posten-datum">
+            </label>
+            <div class="knopfgruppe">
+              <button type="submit" class="knopf-primaer" id="posten-speichern">Posten anlegen</button>
+              <button type="button" id="posten-abbrechen" hidden>Abbrechen</button>
+            </div>
+          </form>
+          <p id="posten-fehler" class="fehler" hidden></p>
+        </section>
+
+        <div class="zweispaltig">
+          <section class="karte">
+            <h2>Vermögen</h2>
+            <div class="tabelle-huelle"><table class="tabelle" id="tabelle-vermoegen"></table></div>
+          </section>
+          <section class="karte">
+            <h2>Schulden</h2>
+            <div class="tabelle-huelle"><table class="tabelle" id="tabelle-schulden"></table></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===== Reiter: Auswertung ===== -->
+      <div data-reiter-inhalt="auswertung" class="reiter-inhalt">
+        <section class="karte">
+          <h2 id="verlauf-titel">Verlauf</h2>
+          <div class="legende">
+            <span><i class="punkt einnahme"></i>Einnahmen</span>
+            <span><i class="punkt ausgabe"></i>Ausgaben</span>
+          </div>
+          <div id="diagramm-verlauf" class="diagramm"></div>
+          <div class="tabelle-huelle">
+            <table class="tabelle" id="tabelle-verlauf"></table>
+          </div>
+        </section>
+
+        <div class="zweispaltig">
+          <section class="karte">
+            <h2>Wohin ist das Geld geflossen?</h2>
+            <div id="kategorien-ausgaben" class="balkenliste"></div>
+          </section>
+          <section class="karte">
+            <h2>Woher kam das Geld?</h2>
+            <div id="kategorien-einnahmen" class="balkenliste"></div>
+          </section>
+        </div>
+
+        <section class="karte">
+          <h2 id="netto-titel">Entwicklung des Nettovermögens</h2>
+          <p class="hinweis">Nettovermögen = Vermögen − Schulden, jeweils zum Monats- bzw. Jahresende.</p>
+          <div id="diagramm-netto" class="diagramm"></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Daten ===== -->
+      <div data-reiter-inhalt="daten" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Datensicherung</h2>
+          <p class="hinweis">
+            Deine Daten liegen nur in diesem Browser auf diesem Rechner. Erstelle ab und zu eine
+            Sicherung (JSON-Datei), z. B. bevor du den Browserverlauf löschst.
+          </p>
+          <div class="knopfreihe">
+            <button type="button" id="knopf-export">Sicherung herunterladen</button>
+            <label class="knopf-datei">Sicherung einspielen
+              <input type="file" id="eingabe-import" accept="application/json,.json" hidden>
+            </label>
+          </div>
+        </section>
+        <section class="karte">
+          <h2>Ausprobieren &amp; Zurücksetzen</h2>
+          <p class="hinweis">Beispieldaten sind frei erfunden und mit „(Beispiel)“ gekennzeichnet.</p>
+          <div class="knopfreihe">
+            <button type="button" id="knopf-beispiel">Beispieldaten laden</button>
+            <button type="button" id="knopf-loeschen" class="knopf-gefahr">Alle Daten löschen</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <script src="app.js"></script>
 </body>

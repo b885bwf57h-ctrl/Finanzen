@@ -7,7 +7,9 @@
   --rand: #e2e5ea;
   --einnahme: #1f9d6b;
   --ausgabe: #d9534f;
+  --warnung: #c27c0e;
   --akzent: #3b6fd8;
+  --akzent-hell: #e8efff;
   --schatten: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -20,12 +22,15 @@
     --rand: #2e3440;
     --einnahme: #3cc48d;
     --ausgabe: #ef6f6b;
+    --warnung: #f0a73a;
     --akzent: #6d9bff;
+    --akzent-hell: #232c40;
     --schatten: none;
   }
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -39,7 +44,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   max-width: 1100px;
   margin: 0 auto;
@@ -48,6 +53,11 @@ body {
 
 h1 { margin: 0; font-size: 1.6rem; }
 h2 { margin: 0 0 12px; font-size: 1.1rem; }
+h3 { margin: 0 0 8px; font-size: 1rem; }
+
+.untertitel { margin: 0; color: var(--text-leise); font-size: 0.85rem; }
+.zurueck { color: var(--akzent); text-decoration: none; font-size: 0.9rem; }
+.zurueck:hover { text-decoration: underline; }
 
 main {
   max-width: 1100px;
@@ -75,7 +85,10 @@ input, select, button {
   border: 1px solid var(--rand);
   border-radius: 8px;
   padding: 8px 10px;
+  min-width: 0;
 }
+
+select:disabled { opacity: 0.5; }
 
 button, .knopf-datei { cursor: pointer; }
 button:hover, .knopf-datei:hover { border-color: var(--akzent); }
@@ -100,6 +113,8 @@ button:hover, .knopf-datei:hover { border-color: var(--akzent); }
 }
 
 .knopfreihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.knopfgruppe { display: flex; gap: 8px; align-self: end; }
+.knopfgruppe .knopf-primaer { flex: 1; }
 
 .karte {
   background: var(--karte);
@@ -110,7 +125,87 @@ button:hover, .knopf-datei:hover { border-color: var(--akzent); }
   min-width: 0;
 }
 
-/* Kennzahl-Kacheln */
+.karten-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+
+/* ---------- Hauptmenü ---------- */
+.menue-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.menue-kachel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 14px;
+  box-shadow: var(--schatten);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+a.menue-kachel:hover { border-color: var(--akzent); transform: translateY(-2px); }
+.menue-kachel h2 { margin: 0; font-size: 1.25rem; }
+.menue-kachel .hinweis { margin: 0; }
+.menue-kachel.gesperrt { opacity: 0.6; }
+
+.menue-symbol {
+  display: inline-flex;
+  width: 48px; height: 48px;
+  align-items: center; justify-content: center;
+  border-radius: 12px;
+  background: var(--akzent-hell);
+  color: var(--akzent);
+}
+
+.menue-werte { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 0; }
+.menue-werte dt { font-size: 0.8rem; color: var(--text-leise); }
+.menue-werte dd { margin: 0; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.menue-oeffnen { margin-top: auto; color: var(--akzent); font-weight: 500; }
+
+.abzeichen {
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rand);
+  color: var(--text-leise);
+}
+
+.datenschutz-hinweis {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0; color: var(--text-leise); font-size: 0.85rem;
+}
+
+/* ---------- Reiter (Tabs) ---------- */
+.reiter {
+  max-width: 1100px;
+  margin: 8px auto 0;
+  padding: 0 16px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rand);
+}
+.reiter button {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 10px 12px;
+  color: var(--text-leise);
+  white-space: nowrap;
+}
+.reiter button:hover { color: var(--text); }
+.reiter button[aria-selected="true"] { color: var(--akzent); border-bottom-color: var(--akzent); font-weight: 600; }
+
+.reiter-inhalt { display: grid; gap: 16px; min-width: 0; }
+
+/* ---------- Kennzahl-Kacheln ---------- */
 .kacheln {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -134,22 +229,66 @@ button:hover, .knopf-datei:hover { border-color: var(--akzent); }
 .positiv { color: var(--einnahme); }
 .negativ { color: var(--ausgabe); }
 
-/* Formular */
+/* ---------- Bilanz ---------- */
+.bilanz { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 640px) { .bilanz { grid-template-columns: 1fr; } }
+
+.bilanz-seite h3 { padding-bottom: 6px; border-bottom: 2px solid var(--rand); }
+.bilanz-seite.vermoegen h3 { border-color: var(--einnahme); }
+.bilanz-seite.schulden h3 { border-color: var(--ausgabe); }
+
+.bilanz-zeile {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 4px 0; font-size: 0.92rem;
+}
+.bilanz-zeile .wert { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bilanz-gruppe { color: var(--text-leise); font-size: 0.8rem; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.03em; }
+.bilanz-summe { border-top: 1px solid var(--rand); margin-top: 6px; padding-top: 8px; font-weight: 600; }
+
+.netto-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--hintergrund);
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+}
+.netto-box .netto-wert { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tipps ---------- */
+.tipps { display: grid; gap: 10px; }
+.tipp {
+  padding: 10px 12px;
+  border-left: 4px solid var(--akzent);
+  border-radius: 6px;
+  background: var(--hintergrund);
+}
+.tipp strong { display: block; margin-bottom: 2px; }
+.tipp p { margin: 0; font-size: 0.9rem; color: var(--text-leise); }
+.tipp-warnung { border-left-color: var(--ausgabe); }
+.tipp-hinweis { border-left-color: var(--warnung); }
+.tipp-gut { border-left-color: var(--einnahme); }
+.kleingedrucktes { margin: 12px 0 0; font-size: 0.78rem; color: var(--text-leise); }
+
+/* ---------- Formular ---------- */
 .formular {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 .formular .breit { grid-column: span 2; }
 
 @media (max-width: 520px) {
   .formular .breit { grid-column: auto; }
+  .filter { width: 100%; }
+  .filter label { flex: 1; }
 }
 
+.formular-info:empty { display: none; }
+.formular-info { margin: 12px 0 0; }
 .fehler { color: var(--ausgabe); margin: 8px 0 0; }
-.hinweis { color: var(--text-leise); margin: 0 0 12px; }
+.hinweis { color: var(--text-leise); margin: 0 0 12px; font-size: 0.9rem; }
 
-/* Diagramm */
+/* ---------- Diagramm ---------- */
 .legende { display: flex; gap: 16px; font-size: 0.85rem; color: var(--text-leise); margin-bottom: 8px; }
 .punkt { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .punkt.einnahme { background: var(--einnahme); }
@@ -157,20 +296,25 @@ button:hover, .knopf-datei:hover { border-color: var(--akzent); }
 
 .diagramm svg { width: 100%; height: auto; display: block; }
 .diagramm .achse { stroke: var(--rand); }
+.diagramm .nulllinie { stroke: var(--text-leise); stroke-width: 1; }
 .diagramm .beschriftung { fill: var(--text-leise); font-size: 11px; }
 .diagramm .balken-einnahme { fill: var(--einnahme); }
 .diagramm .balken-ausgabe { fill: var(--ausgabe); }
 
-/* Tabellen */
-.tabelle-huelle { overflow-x: auto; margin-top: 12px; }
+/* ---------- Tabellen ---------- */
+.tabelle-huelle { overflow-x: auto; }
+.karte h2 + .tabelle-huelle, .diagramm + .tabelle-huelle { margin-top: 12px; }
 .tabelle { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .tabelle th, .tabelle td { padding: 8px; border-bottom: 1px solid var(--rand); text-align: left; white-space: nowrap; }
 .tabelle th { color: var(--text-leise); font-weight: 500; }
 .tabelle .zahl { text-align: right; font-variant-numeric: tabular-nums; }
-.tabelle td.beschreibung { white-space: normal; }
+.tabelle td.umbruch { white-space: normal; min-width: 120px; }
+.tabelle td.aktionen { text-align: right; }
 .knopf-klein { padding: 2px 8px; font-size: 0.8rem; }
+.tabelle td.aktionen .knopf-klein + .knopf-klein { margin-left: 4px; }
+.art-marke { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--rand); color: var(--text-leise); }
 
-/* Kategorie-Balken */
+/* ---------- Kategorie-Balken ---------- */
 .zweispaltig {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -180,7 +324,7 @@ button:hover, .knopf-datei:hover { border-color: var(--akzent); }
 .balkenliste { display: grid; gap: 10px; }
 .balken-zeile { display: grid; gap: 4px; }
 .balken-kopf { display: flex; justify-content: space-between; font-size: 0.9rem; gap: 8px; }
-.balken-kopf .wert { font-variant-numeric: tabular-nums; color: var(--text-leise); }
+.balken-kopf .wert { font-variant-numeric: tabular-nums; color: var(--text-leise); text-align: right; }
 .balken-spur { height: 8px; background: var(--rand); border-radius: 4px; overflow: hidden; }
 .balken-fuellung { height: 100%; border-radius: 4px; }
 .leer { color: var(--text-leise); font-size: 0.9rem; margin: 0; }

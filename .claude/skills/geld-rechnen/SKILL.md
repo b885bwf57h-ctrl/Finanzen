@@ -70,6 +70,8 @@ Nach Änderungen kurz testen, zum Beispiel in der Browser-Konsole:
 
 ## Umstellung bestehender Daten
 Ältere Daten (Schlüssel `finanzapp.buchungen.v1`) speichern `betrag` in Euro als Kommazahl.
-Bei der Umstellung auf `betragCent` einen neuen Schlüssel (`finanzapp.buchungen.v2`) verwenden.
-Alte Daten werden einmalig mit `Math.round(betrag * 100)` umgewandelt. Das ist die einzige erlaubte
-Ausnahme von Regel 2. Den alten Schlüssel nicht löschen. Der Import von Sicherungen muss beide Formate verstehen.
+Seit Version 2 liegen die Daten unter `finanzapp.daten.v2` mit `betragCent` (umgesetzt in
+`alteBuchungUmwandeln` in `app.js`). Alte Daten werden einmalig mit `Math.round(betrag * 100)`
+umgewandelt. Das ist die einzige erlaubte Ausnahme von Regel 2. Den alten Schlüssel nicht löschen.
+Der Import von Sicherungen muss beide Formate verstehen. Bei künftigen Formatänderungen gilt dasselbe
+Muster: neuer Schlüssel (`v3`), alte Daten umwandeln, alten Schlüssel behalten.
