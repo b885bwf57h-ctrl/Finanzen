@@ -1,0 +1,36 @@
+# --- Private Finanzdaten: NIEMALS auf GitHub hochladen ---
+# Sicherungen, die die App herunterlädt
+finanzen-sicherung-*.json
+# Ordner für eigene Daten/Exporte (falls du so einen anlegst)
+daten/
+data/
+backups/
+exporte/
+# Typische Export-Formate von Banken
+*.csv
+*.xlsx
+*.xls
+*.ofx
+*.qif
+*.mt940
+*.sta
+*.pdf
+
+# --- Geheimnisse (Passwörter, API-Schlüssel) ---
+.env
+.env.*
+*.key
+*.pem
+
+# --- macOS / Editor ---
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# --- Lokale Claude-Einstellungen ---
+.claude/settings.local.json
+
+# --- Falls später Node.js genutzt wird ---
+node_modules/
+dist/

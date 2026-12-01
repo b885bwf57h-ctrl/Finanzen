@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finanzübersicht</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <h1>Finanzübersicht</h1>
+    <div class="filter">
+      <label>Jahr
+        <select id="filter-jahr"></select>
+      </label>
+      <label>Monat
+        <select id="filter-monat">
+          <option value="alle">Ganzes Jahr</option>
+          <option value="01">Januar</option>
+          <option value="02">Februar</option>
+          <option value="03">März</option>
+          <option value="04">April</option>
+          <option value="05">Mai</option>
+          <option value="06">Juni</option>
+          <option value="07">Juli</option>
+          <option value="08">August</option>
+          <option value="09">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Dezember</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <!-- Kennzahlen -->
+    <section class="kacheln">
+      <div class="kachel">
+        <span class="kachel-titel">Einnahmen</span>
+        <span class="kachel-wert positiv" id="summe-einnahmen">0 €</span>
+      </div>
+      <div class="kachel">
+        <span class="kachel-titel">Ausgaben</span>
+        <span class="kachel-wert negativ" id="summe-ausgaben">0 €</span>
+      </div>
+      <div class="kachel">
+        <span class="kachel-titel">Cashflow (Einnahmen − Ausgaben)</span>
+        <span class="kachel-wert" id="summe-cashflow">0 €</span>
+      </div>
+      <div class="kachel">
+        <span class="kachel-titel">Sparquote</span>
+        <span class="kachel-wert" id="sparquote">–</span>
+      </div>
+    </section>
+
+    <!-- Neue Buchung -->
+    <section class="karte">
+      <h2>Neue Buchung</h2>
+      <form id="formular" class="formular" autocomplete="off">
+        <label>Art
+          <select id="eingabe-typ">
+            <option value="ausgabe">Ausgabe</option>
+            <option value="einnahme">Einnahme</option>
+          </select>
+        </label>
+        <label>Datum
+          <input type="date" id="eingabe-datum" required>
+        </label>
+        <label>Betrag (€)
+          <input type="text" id="eingabe-betrag" inputmode="decimal" placeholder="z. B. 12,50" required>
+        </label>
+        <label>Kategorie
+          <select id="eingabe-kategorie"></select>
+        </label>
+        <label class="breit">Beschreibung (optional)
+          <input type="text" id="eingabe-beschreibung" maxlength="120" placeholder="z. B. Wocheneinkauf">
+        </label>
+        <button type="submit" class="knopf-primaer">Hinzufügen</button>
+      </form>
+      <p id="formular-fehler" class="fehler" hidden></p>
+    </section>
+
+    <!-- Verlauf -->
+    <section class="karte">
+      <h2 id="verlauf-titel">Verlauf</h2>
+      <div class="legende">
+        <span><i class="punkt einnahme"></i>Einnahmen</span>
+        <span><i class="punkt ausgabe"></i>Ausgaben</span>
+      </div>
+      <div id="diagramm-verlauf" class="diagramm"></div>
+      <div class="tabelle-huelle">
+        <table class="tabelle" id="tabelle-verlauf"></table>
+      </div>
+    </section>
+
+    <!-- Wohin / Woher -->
+    <div class="zweispaltig">
+      <section class="karte">
+        <h2>Wohin ist das Geld geflossen?</h2>
+        <div id="kategorien-ausgaben" class="balkenliste"></div>
+      </section>
+      <section class="karte">
+        <h2>Woher kam das Geld?</h2>
+        <div id="kategorien-einnahmen" class="balkenliste"></div>
+      </section>
+    </div>
+
+    <!-- Buchungsliste -->
+    <section class="karte">
+      <h2>Buchungen im Zeitraum</h2>
+      <div class="tabelle-huelle">
+        <table class="tabelle" id="tabelle-buchungen"></table>
+      </div>
+    </section>
+
+    <!-- Datensicherung -->
+    <section class="karte">
+      <h2>Datensicherung</h2>
+      <p class="hinweis">
+        Deine Daten liegen nur in diesem Browser auf diesem Rechner. Erstelle ab und zu eine
+        Sicherung (JSON-Datei), z. B. bevor du den Browserverlauf löschst.
+      </p>
+      <div class="knopfreihe">
+        <button type="button" id="knopf-export">Sicherung herunterladen</button>
+        <label class="knopf-datei">Sicherung einspielen
+          <input type="file" id="eingabe-import" accept="application/json,.json" hidden>
+        </label>
+        <button type="button" id="knopf-beispiel">Beispieldaten laden</button>
+        <button type="button" id="knopf-loeschen" class="knopf-gefahr">Alle Daten löschen</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+/* Farben als Variablen – unten gibt es eine dunkle Variante */
+:root {
+  --hintergrund: #f5f6f8;
+  --karte: #ffffff;
+  --text: #1d2330;
+  --text-leise: #5f6878;
+  --rand: #e2e5ea;
+  --einnahme: #1f9d6b;
+  --ausgabe: #d9534f;
+  --akzent: #3b6fd8;
+  --schatten: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hintergrund: #14171d;
+    --karte: #1d212a;
+    --text: #e8ebf0;
+    --text-leise: #9aa3b2;
+    --rand: #2e3440;
+    --einnahme: #3cc48d;
+    --ausgabe: #ef6f6b;
+    --akzent: #6d9bff;
+    --schatten: none;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--hintergrund);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 8px;
+}
+
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { margin: 0 0 12px; font-size: 1.1rem; }
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 16px 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.filter { display: flex; gap: 12px; }
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text-leise);
+}
+
+input, select, button {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+button, .knopf-datei { cursor: pointer; }
+button:hover, .knopf-datei:hover { border-color: var(--akzent); }
+
+.knopf-primaer {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #fff;
+  align-self: end;
+}
+
+.knopf-gefahr { color: var(--ausgabe); }
+
+.knopf-datei {
+  display: inline-block;
+  font-size: 0.95rem;
+  color: var(--text);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--karte);
+}
+
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--schatten);
+  min-width: 0;
+}
+
+/* Kennzahl-Kacheln */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.kachel {
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: var(--schatten);
+}
+
+.kachel-titel { font-size: 0.85rem; color: var(--text-leise); }
+.kachel-wert { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.positiv { color: var(--einnahme); }
+.negativ { color: var(--ausgabe); }
+
+/* Formular */
+.formular {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.formular .breit { grid-column: span 2; }
+
+@media (max-width: 520px) {
+  .formular .breit { grid-column: auto; }
+}
+
+.fehler { color: var(--ausgabe); margin: 8px 0 0; }
+.hinweis { color: var(--text-leise); margin: 0 0 12px; }
+
+/* Diagramm */
+.legende { display: flex; gap: 16px; font-size: 0.85rem; color: var(--text-leise); margin-bottom: 8px; }
+.punkt { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.punkt.einnahme { background: var(--einnahme); }
+.punkt.ausgabe { background: var(--ausgabe); }
+
+.diagramm svg { width: 100%; height: auto; display: block; }
+.diagramm .achse { stroke: var(--rand); }
+.diagramm .beschriftung { fill: var(--text-leise); font-size: 11px; }
+.diagramm .balken-einnahme { fill: var(--einnahme); }
+.diagramm .balken-ausgabe { fill: var(--ausgabe); }
+
+/* Tabellen */
+.tabelle-huelle { overflow-x: auto; margin-top: 12px; }
+.tabelle { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tabelle th, .tabelle td { padding: 8px; border-bottom: 1px solid var(--rand); text-align: left; white-space: nowrap; }
+.tabelle th { color: var(--text-leise); font-weight: 500; }
+.tabelle .zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.tabelle td.beschreibung { white-space: normal; }
+.knopf-klein { padding: 2px 8px; font-size: 0.8rem; }
+
+/* Kategorie-Balken */
+.zweispaltig {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.balkenliste { display: grid; gap: 10px; }
+.balken-zeile { display: grid; gap: 4px; }
+.balken-kopf { display: flex; justify-content: space-between; font-size: 0.9rem; gap: 8px; }
+.balken-kopf .wert { font-variant-numeric: tabular-nums; color: var(--text-leise); }
+.balken-spur { height: 8px; background: var(--rand); border-radius: 4px; overflow: hidden; }
+.balken-fuellung { height: 100%; border-radius: 4px; }
+.leer { color: var(--text-leise); font-size: 0.9rem; margin: 0; }
