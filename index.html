@@ -52,6 +52,19 @@
           <span class="menue-oeffnen">Öffnen →</span>
         </a>
 
+        <a href="#/investieren/watchlists" class="menue-kachel">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 4v4M7 16v4M17 6v3M17 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="8" width="4" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="9" width="4" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </span>
+          <h2>Investieren</h2>
+          <p class="hinweis">Watchlists mit Kursen aus dem Internet, technische und fundamentale Analyse – reines Analysewerkzeug, keine Orders.</p>
+          <dl class="menue-werte">
+            <div><dt>Watchlists / Werte</dt><dd id="menue-watchlists">–</dd></div>
+            <div><dt>Kursdaten</dt><dd id="menue-datenquelle">–</dd></div>
+          </dl>
+          <span class="menue-oeffnen">Öffnen →</span>
+        </a>
+
         <div class="menue-kachel gesperrt" aria-disabled="true">
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -696,11 +709,307 @@
     </main>
   </div>
 
+  <!-- ============================================================
+       INVESTIEREN  (reines Analysewerkzeug – keine Orders)
+       ============================================================ -->
+  <div id="ansicht-investieren" class="ansicht" hidden>
+    <header class="kopf">
+      <div>
+        <a href="#/" class="zurueck">← Hauptmenü</a>
+        <h1>Investieren</h1>
+      </div>
+    </header>
+
+    <nav class="reiter" aria-label="Bereiche von Investieren">
+      <button type="button" data-reiter="watchlists">Watchlists</button>
+      <button type="button" data-reiter="technisch">Technische Analyse</button>
+      <button type="button" data-reiter="fundamental">Fundamentalanalyse</button>
+      <button type="button" data-reiter="vergleich">Vergleich</button>
+      <button type="button" data-reiter="datenquellen">Datenquellen</button>
+      <button type="button" data-reiter="wissen">Wissen</button>
+    </nav>
+
+    <main>
+      <p class="analyse-hinweis">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Reines Analysewerkzeug: Es werden keine Orders ausgeführt und kein Depot verbunden. Keine Anlageberatung.
+      </p>
+      <div class="tipp tipp-hinweis" id="inv-schluessel-hinweis" hidden>
+        <strong>Für Aktien- und ETF-Kurse fehlt noch ein Schlüssel</strong>
+        <p>Hole dir einen kostenlosen Schlüssel bei Twelve Data und trage ihn unter <a href="#/investieren/datenquellen">Datenquellen</a> ein. Krypto (CoinGecko), Devisen (EZB) und CSV-Dateien funktionieren auch ohne.</p>
+      </div>
+
+      <!-- ===== Reiter: Watchlists ===== -->
+      <div data-reiter-inhalt="watchlists" class="reiter-inhalt">
+        <section class="karte">
+          <div class="karten-kopf">
+            <h2>Watchlists</h2>
+            <span class="kleiner" id="wl-status" role="status" aria-live="polite"></span>
+          </div>
+          <div class="watchlist-leiste">
+            <label>Watchlist <select id="wl-auswahl"></select></label>
+            <div class="knopfreihe">
+              <button type="button" id="wl-neu" class="knopf-primaer">+ Neue Watchlist</button>
+              <button type="button" id="wl-umbenennen">Umbenennen</button>
+              <button type="button" id="wl-alle-laden">↻ Alle aktualisieren</button>
+              <button type="button" id="wl-loeschen" class="knopf-gefahr">Löschen</button>
+            </div>
+          </div>
+          <div class="tabelle-huelle"><table class="tabelle watchlist-tabelle" id="wl-tabelle"></table></div>
+          <p class="kleingedrucktes" id="wl-legende"></p>
+        </section>
+
+        <section class="karte" id="wl-hinzufuegen-karte">
+          <h2>Wert hinzufügen</h2>
+          <form id="wl-such-formular" class="formular">
+            <label>Datenquelle
+              <select id="wl-quelle">
+                <option value="twelvedata">Aktien, ETFs, Gold/Silber (Twelve Data)</option>
+                <option value="alphavantage">Aktien USA (Alpha Vantage)</option>
+                <option value="coingecko">Kryptowährungen (CoinGecko)</option>
+                <option value="ezb">Devisen (EZB)</option>
+                <option value="csv">Eigene CSV-Datei</option>
+              </select>
+            </label>
+            <div id="wl-suche-feld" class="such-zeile">
+              <label>Suchen <input type="search" id="wl-suche" autocomplete="off"></label>
+              <button type="submit" class="knopf-primaer">Suchen</button>
+            </div>
+            <p class="hinweis breit" id="wl-quellen-hinweis"></p>
+          </form>
+          <div id="wl-csv-feld" hidden>
+            <form id="wl-csv-formular" class="formular">
+              <label>Name <input type="text" id="wl-csv-name" placeholder="z. B. Mein ETF"></label>
+              <label>Art
+                <select id="wl-csv-art"><option value="etf">ETF/Fonds</option><option value="aktie">Aktie</option><option value="rohstoff">Rohstoff</option><option value="krypto">Krypto</option><option value="sonstiges">Sonstiges</option></select>
+              </label>
+              <label>Währung <input type="text" id="wl-csv-waehrung" value="EUR" maxlength="3"></label>
+              <label>CSV-Datei <input type="file" id="wl-csv-datei" accept=".csv,.txt,text/csv"></label>
+              <button type="submit" class="knopf-primaer">Einlesen</button>
+              <p class="kleingedrucktes breit">Spalten: Datum und Schluss (bzw. Date/Close), optional Eröffnung, Hoch, Tief, Volumen. Deutsches und englisches Format werden erkannt. Die Datei bleibt auf deinem Rechner.</p>
+            </form>
+          </div>
+          <div id="wl-ergebnisse"></div>
+          <p class="hinweis" id="wl-meldung" role="status" aria-live="polite"></p>
+          <h3>Schnellauswahl</h3>
+          <div class="knopfreihe" id="wl-schnell"></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Technische Analyse ===== -->
+      <div data-reiter-inhalt="technisch" class="reiter-inhalt">
+        <section class="karte steuerleiste">
+          <label>Wert <select id="ta-wert"></select></label>
+          <div class="segment" id="ta-zeitraum" role="group" aria-label="Zeitraum">
+              <button type="button" data-zeitraum="1M">1 M</button><button type="button" data-zeitraum="3M">3 M</button><button type="button" data-zeitraum="6M">6 M</button><button type="button" data-zeitraum="1J">1 J</button><button type="button" data-zeitraum="2J">2 J</button><button type="button" data-zeitraum="5J">5 J</button><button type="button" data-zeitraum="Max">Max</button>
+            </div>
+          <div class="segment" id="ta-darstellung" role="group" aria-label="Darstellung">
+            <button type="button" data-darstellung="kerzen">Kerzen</button><button type="button" data-darstellung="linie">Linie</button>
+          </div>
+        </section>
+        <div id="ta-leer"></div>
+        <div id="ta-inhalt" class="reiter-inhalt">
+          <div class="kacheln" id="ta-kacheln"></div>
+          <section class="karte">
+            <div class="karten-kopf">
+              <h2>Kursverlauf</h2>
+              <button type="button" class="knopf-klein" id="ta-neu-laden">↻ Neu laden</button>
+            </div>
+            <fieldset class="optionen" id="ta-optionen">
+              <legend>Anzeigen</legend>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="sma50"> SMA 50</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="sma200"> SMA 200</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="sma20"> SMA 20</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="ema20"> EMA 20</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="bollinger"> Bollinger-Bänder</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="niveaus"> Unterstützung/Widerstand</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="volumen"> Volumen</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="rsi"> RSI</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="macd"> MACD</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="stochastik"> Stochastik</label>
+              <label class="haken-feld"><input type="checkbox" data-anzeige="adx"> ADX</label>
+            </fieldset>
+            <div id="ta-diagramm" class="kursdiagramm-huelle"></div>
+            <p class="kleingedrucktes" id="ta-stand"></p>
+          </section>
+          <section class="karte">
+            <h2>Signalübersicht</h2>
+            <div id="ta-signale" class="reiter-inhalt"></div>
+          </section>
+          <section class="karte">
+            <h2>Rendite und Risiko</h2>
+            <div class="formular kompakt">
+              <label>Vergleichswert (für Beta) <select id="ta-benchmark"></select></label>
+              <label>Sicherer Zins für Sharpe (% p. a.) <input type="text" id="ta-risikofrei" inputmode="decimal"></label>
+            </div>
+            <div class="tabelle-huelle"><table class="tabelle" id="ta-risiko"></table></div>
+          </section>
+          <section class="karte">
+            <h2>Unterstützungen, Widerstände und Pivot-Punkte</h2>
+            <p class="hinweis">Kursmarken, an denen der Kurs in der Vergangenheit öfter gedreht hat. Viele Anleger beobachten sie – deshalb wirken sie manchmal tatsächlich.</p>
+            <div class="tabelle-huelle"><table class="tabelle" id="ta-niveaus"></table></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===== Reiter: Fundamentalanalyse ===== -->
+      <div data-reiter-inhalt="fundamental" class="reiter-inhalt">
+        <section class="karte">
+          <form id="fa-formular" class="formular">
+            <label>Wert <select id="fa-wert"></select></label>
+            <label>Kürzel bei Alpha Vantage <input type="text" id="fa-symbol" placeholder="z. B. AAPL" autocomplete="off"></label>
+            <button type="submit" class="knopf-primaer" id="fa-laden">Fundamentaldaten laden</button>
+          </form>
+          <p class="kleingedrucktes" id="fa-status"></p>
+        </section>
+        <div id="fa-inhalt" class="reiter-inhalt">
+          <p class="tipp tipp-hinweis" id="fa-keine" hidden></p>
+          <div id="fa-ergebnis" class="reiter-inhalt" hidden>
+            <section class="karte" id="fa-profil"></section>
+            <div class="kacheln" id="fa-kacheln"></div>
+            <section class="karte">
+              <h2>Kennzahlen</h2>
+              <p class="hinweis">Die Einschätzungen sind Faustregeln. Was „gut“ ist, hängt stark von der Branche ab – ein Softwarehersteller hat andere Margen als ein Supermarkt. Am aussagekräftigsten ist der Vergleich mit direkten Konkurrenten und mit den Vorjahren.</p>
+              <div id="fa-kennzahlen" class="kennzahl-gruppen"></div>
+            </section>
+            <section class="karte">
+              <h2>Entwicklung über die Jahre</h2>
+              <div id="fa-verlauf"></div>
+              <div class="tabelle-huelle"><table class="tabelle" id="fa-jahre"></table></div>
+            </section>
+            <section class="karte" id="fa-scores"></section>
+            <section class="karte">
+              <h2>Bewertungsmodelle: Was ist die Aktie wert?</h2>
+              <p class="hinweis">Der <strong>DCF-Rechner</strong> (Discounted Cashflow) zinst alle künftigen freien Cashflows auf heute ab. Kleine Änderungen der Annahmen verändern das Ergebnis stark – probiere verschiedene Werte aus.</p>
+              <div class="formular kompakt">
+                <label>Wachstum Cashflow (% p. a.) <input type="text" id="dcf-wachstum" inputmode="decimal"></label>
+                <label>für Jahre <input type="text" id="dcf-jahre" inputmode="numeric"></label>
+                <label>Danach dauerhaft (% p. a.) <input type="text" id="dcf-ewig" inputmode="decimal"></label>
+                <label>Abzinsung / Renditeerwartung (% p. a.) <input type="text" id="dcf-diskont" inputmode="decimal"></label>
+              </div>
+              <div class="tabelle-huelle"><table class="tabelle" id="fa-bewertung"></table></div>
+            </section>
+          </div>
+          <section class="karte">
+            <details id="fm-details">
+              <summary><strong>Zahlen selbst eintragen</strong> (z. B. aus dem Geschäftsbericht deutscher Unternehmen)</summary>
+              <p class="hinweis">Alle Beträge in Millionen der Berichtswährung. Leere Felder sind erlaubt – dann fehlen nur die davon abhängigen Kennzahlen. Eigene Zahlen ersetzen abgerufene Zahlen desselben Geschäftsjahres.</p>
+              <form id="fm-formular">
+                <div class="formular">
+                  <label>Geschäftsjahr endet am <input type="date" id="fm-datum"></label>
+                  <label>Währung <input type="text" id="fm-waehrung" value="EUR" maxlength="3"></label>
+                </div>
+                <div class="formular" id="fm-felder" style="margin-top:14px"></div>
+                <div class="knopfreihe" style="margin-top:14px"><button type="submit" class="knopf-primaer">Geschäftsjahr speichern</button></div>
+                <p class="hinweis" id="fm-meldung" role="status" aria-live="polite"></p>
+              </form>
+              <div id="fm-liste"></div>
+            </details>
+          </section>
+        </div>
+      </div>
+
+      <!-- ===== Reiter: Vergleich ===== -->
+      <div data-reiter-inhalt="vergleich" class="reiter-inhalt">
+        <section class="karte">
+          <div class="karten-kopf"><h2>Wertentwicklung im Vergleich</h2><div class="segment" id="vg-zeitraum" role="group" aria-label="Zeitraum">
+              <button type="button" data-zeitraum="1M">1 M</button><button type="button" data-zeitraum="3M">3 M</button><button type="button" data-zeitraum="6M">6 M</button><button type="button" data-zeitraum="1J">1 J</button><button type="button" data-zeitraum="2J">2 J</button><button type="button" data-zeitraum="5J">5 J</button><button type="button" data-zeitraum="Max">Max</button>
+            </div></div>
+          <p class="hinweis">Bis zu drei Werte auswählen. Alle starten bei 0 %, so lassen sich unterschiedliche Kurshöhen und Währungen vergleichen.</p>
+          <div class="haken-liste" id="vg-auswahl"></div>
+          <div id="vg-diagramm"></div>
+        </section>
+        <section class="karte">
+          <h2>Kennzahlen der Watchlist</h2>
+          <p class="hinweis">Den Vergleichswert für Beta legst du im Reiter „Technische Analyse“ fest (z. B. einen MSCI-World-ETF).</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vg-tabelle"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Korrelation (Streuung prüfen)</h2>
+          <p class="hinweis">Wie ähnlich bewegen sich die Werte? Nahe +1 = fast gleich (wenig Streuung), nahe 0 = unabhängig, negativ = gegenläufig. Für ein gut gestreutes Depot sind niedrige Korrelationen wünschenswert. Blau = positiv, Rot = negativ; je kräftiger, desto stärker.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vg-korrelation"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Datenquellen ===== -->
+      <div data-reiter-inhalt="datenquellen" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Woher kommen die Daten?</h2>
+          <p class="hinweis">Kurse und Unternehmenszahlen kommen direkt von den Anbietern unten. Für Aktien und ETFs ist eine kostenlose Anmeldung nötig – du bekommst dort einen persönlichen <strong>Schlüssel</strong> (API-Key), eine Art Passwort nur für den Datenabruf.</p>
+          <ul class="aufzaehlung">
+            <li>Der Schlüssel wird <strong>nur in diesem Browser</strong> gespeichert – nicht im Programmcode, nicht in der Sicherungsdatei, nicht auf GitHub.</li>
+            <li>An die Anbieter gehen nur das Kürzel des Wertpapiers und dein Schlüssel – <strong>nie</strong> deine Beträge, Konten oder Buchungen.</li>
+            <li>Gratis-Zugänge sind begrenzt. Die App wartet deshalb zwischen Abrufen und speichert Ergebnisse zwischen (Kurse 1 Stunde, Fundamentaldaten 7 Tage).</li>
+            <li>Die App kann <strong>nichts kaufen oder verkaufen</strong> – sie liest nur öffentliche Marktdaten.</li>
+          </ul>
+        </section>
+        <div id="dq-anbieter" class="zweispaltig"></div>
+        <section class="karte">
+          <h2>Zwischenspeicher</h2>
+          <p class="hinweis" id="dq-speicher"></p>
+          <button type="button" id="dq-leeren" class="knopf-gefahr">Zwischenspeicher leeren</button>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Wissen ===== -->
+      <div data-reiter-inhalt="wissen" class="reiter-inhalt">
+        <section class="karte wissen">
+          <h2>Analyse verstehen – einfach erklärt</h2>
+          <details open>
+            <summary>Fundamentalanalyse oder technische Analyse?</summary>
+            <p>Die <strong>Fundamentalanalyse</strong> fragt: Was ist das Unternehmen wert? Sie schaut auf Umsatz, Gewinn, Schulden und Cashflow und vergleicht das mit dem Börsenwert. Sie eignet sich für langfristige Entscheidungen.</p>
+            <p>Die <strong>technische Analyse</strong> fragt: Wie hat sich der Kurs bewegt? Sie sucht Trends und Muster im Kursverlauf. Sie wird eher für kürzere Zeiträume und für den Zeitpunkt genutzt. Viele Profis kombinieren beides.</p>
+          </details>
+          <details>
+            <summary>Kerzen (Candlesticks)</summary>
+            <p>Jede Kerze zeigt einen Tag: Der dicke Körper reicht vom Eröffnungs- bis zum Schlusskurs, die dünnen „Dochte“ zeigen Tageshoch und -tief. <strong>Blau</strong> = Schluss über Eröffnung (gestiegen), <strong>Rot</strong> = gefallen.</p>
+          </details>
+          <details>
+            <summary>Gleitende Durchschnitte (SMA, EMA)</summary>
+            <p>Der Durchschnittskurs der letzten 20, 50 oder 200 Tage glättet Schwankungen. Liegt der Kurs über der 200-Tage-Linie, spricht man von einem langfristigen Aufwärtstrend. Kreuzt die 50- die 200-Tage-Linie von unten, heißt das „Golden Cross“, von oben „Death Cross“. Die EMA gewichtet jüngere Tage stärker und reagiert schneller.</p>
+          </details>
+          <details>
+            <summary>RSI, Stochastik, MACD, ADX, Bollinger-Bänder</summary>
+            <p><strong>RSI</strong> (0–100) misst, wie stark die Gewinne der letzten 14 Tage gegenüber den Verlusten überwogen. Über 70 gilt als „überkauft“, unter 30 als „überverkauft“.</p>
+            <p><strong>Stochastik</strong> zeigt, wo der Kurs innerhalb der Spanne der letzten 14 Tage steht (über 80 oben, unter 20 unten).</p>
+            <p><strong>MACD</strong> ist die Differenz zweier Durchschnitte (12 und 26 Tage). Kreuzt sie ihre Signallinie nach oben, nimmt das Momentum zu.</p>
+            <p><strong>ADX</strong> misst die Stärke eines Trends, nicht die Richtung: unter 20 kaum Trend, über 40 sehr starker Trend.</p>
+            <p><strong>Bollinger-Bänder</strong> liegen zwei Standardabweichungen über und unter dem 20-Tage-Durchschnitt. Etwa 95 % der Kurse liegen normalerweise dazwischen.</p>
+          </details>
+          <details>
+            <summary>Volatilität, Sharpe, Drawdown, Beta</summary>
+            <p><strong>Volatilität</strong> ist die typische jährliche Schwankung. <strong>Max. Drawdown</strong> ist der größte Verlust vom Hoch bis zum Tief – das, was man aushalten musste. <strong>Sharpe-Quote</strong> = (Rendite − sicherer Zins) ÷ Volatilität, also Rendite je Risiko. <strong>Beta</strong> misst, wie stark ein Wert im Vergleich zum Markt schwankt.</p>
+          </details>
+          <details>
+            <summary>KGV, KBV, EV/EBITDA, Free-Cashflow-Rendite</summary>
+            <p>Bewertungskennzahlen setzen den Preis ins Verhältnis zu dem, was man dafür bekommt. <strong>KGV 20</strong> heißt: Man zahlt das 20-Fache des Jahresgewinns. Ein niedriges KGV ist nicht automatisch ein Schnäppchen – manchmal erwartet der Markt zu Recht sinkende Gewinne („Value-Falle“).</p>
+          </details>
+          <details>
+            <summary>DCF-Modell und umgekehrter DCF</summary>
+            <p>Ein Unternehmen ist so viel wert wie alle Gelder, die es künftig erwirtschaftet – abgezinst auf heute (wie beim Barwert im Bereich Sparen). Der <strong>Abzinsungssatz</strong> ist die Rendite, die du als Anleger erwartest (für Aktien oft 8–10 %). Der <strong>umgekehrte DCF</strong> dreht die Frage um: Welches Wachstum muss eintreten, damit der heutige Kurs gerechtfertigt ist?</p>
+          </details>
+          <details>
+            <summary>Piotroski F-Score und Altman Z-Score</summary>
+            <p>Der <strong>F-Score</strong> (Joseph Piotroski, 2000) vergibt bis zu 9 Punkte für Verbesserungen bei Gewinn, Finanzierung und Effizienz. Der <strong>Z-Score</strong> (Edward Altman, 1968) kombiniert fünf Bilanzkennzahlen zu einer Einschätzung des Insolvenzrisikos.</p>
+          </details>
+          <details>
+            <summary>Grenzen jeder Analyse</summary>
+            <p>Alle Kennzahlen beruhen auf Vergangenheitsdaten. Gratis-Daten können Lücken oder Fehler haben – prüfe wichtige Zahlen im Geschäftsbericht. Streuung über viele Werte (z. B. mit einem breiten ETF) senkt das Risiko oft stärker als jede Einzelanalyse. Diese App gibt keine Anlageempfehlungen.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+
   <script src="inflationsdaten.js"></script>
   <script src="livedaten.js"></script>
   <script src="diagramme.js"></script>
   <script src="app.js"></script>
   <script src="erfassung.js"></script>
   <script src="sparen.js"></script>
+  <script src="analyse.js"></script>
+  <script src="marktdaten.js"></script>
+  <script src="kursdiagramm.js"></script>
+  <script src="investieren.js"></script>
 </body>
 </html>

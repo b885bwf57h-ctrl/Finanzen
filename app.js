@@ -53,12 +53,14 @@ const TYP_NAMEN = { einnahme: 'Einnahme', ausgabe: 'Ausgabe', umbuchung: 'Umbuch
 const REITER = {
   finanzen: ['ueberblick', 'schnellstart', 'buchungen', 'posten', 'auswertung', 'daten'],
   sparen: ['sparquote', 'rechner', 'inflation', 'wissen'],
+  investieren: ['watchlists', 'technisch', 'fundamental', 'vergleich', 'datenquellen', 'wissen'],
 };
 
 const STANDARD_SPAREN = { zielQuote: 10, inflationsArt: 'prognosen', eigeneInflation: 2.0, rendite: 2.0, jahre: 10, zinsen: {} };
 
 function leereDaten() {
-  return { posten: [], buchungen: [], wiederkehrend: [], sparen: { ...STANDARD_SPAREN, zinsen: {} }, sparprojekte: [] };
+  return { posten: [], buchungen: [], wiederkehrend: [], sparen: { ...STANDARD_SPAREN, zinsen: {} }, sparprojekte: [],
+    watchlists: [], investieren: bereinigeInvestieren(null) };
 }
 
 // ---------------------------------------------------------------------
@@ -200,6 +202,61 @@ function bereinigeSparen(s) {
   return e;
 }
 
+// ---------------------------------------------------------------------
+// Investieren: Watchlists und Einstellungen (Kurse selbst liegen NICHT hier,
+// sondern als öffentliche Marktdaten im Zwischenspeicher, siehe marktdaten.js)
+// ---------------------------------------------------------------------
+
+const WERT_ARTEN = ['aktie', 'etf', 'krypto', 'rohstoff', 'devisen', 'sonstiges'];
+const WERT_QUELLEN = ['twelvedata', 'alphavantage', 'coingecko', 'ezb', 'csv'];
+const FUNDAMENTAL_FELDER = ['umsatz', 'bruttogewinn', 'ebit', 'ebitda', 'nettogewinn', 'zinsaufwand', 'steuern', 'vorsteuer',
+  'abschreibungen', 'bilanzsumme', 'umlaufvermoegen', 'kurzfrVerb', 'verbindlichkeiten', 'eigenkapital', 'liquideMittel',
+  'finanzschulden', 'gewinnruecklagen', 'aktien', 'opCashflow', 'capex', 'dividenden', 'rueckkaeufe'];
+
+const STANDARD_INVESTIEREN = {
+  listeId: null, wertId: null, zeitraum: '1J', darstellung: 'kerzen', risikofrei: 2.0, benchmarkId: null, vergleich: [],
+  anzeigen: { sma20: false, sma50: true, sma200: true, ema20: false, bollinger: false, niveaus: true, volumen: true, rsi: true, macd: true, stochastik: false, adx: false },
+  dcf: { wachstum: 6, jahre: 5, ewig: 2, diskont: 9 },
+};
+
+const kurzerText = (x, max = 120) => (typeof x === 'string' ? x.slice(0, max) : '');
+
+function bereinigeManuelleJahre(liste) {
+  if (!Array.isArray(liste)) return [];
+  return liste.filter((j) => j && /^\d{4}-\d{2}-\d{2}$/.test(j.datum)).map((j) => {
+    const e = { datum: j.datum, waehrung: kurzerText(j.waehrung, 3).toUpperCase() || 'EUR' };
+    for (const f of FUNDAMENTAL_FELDER) e[f] = Number.isFinite(j[f]) ? j[f] : null;
+    return e;
+  }).sort((a, b) => (a.datum < b.datum ? -1 : 1)).slice(-15);
+}
+
+function bereinigeWatchlists(roh) {
+  if (!Array.isArray(roh)) return [];
+  return roh.filter((l) => l && typeof l.id === 'string' && typeof l.name === 'string').slice(0, 50).map((l) => ({
+    id: l.id, name: kurzerText(l.name, 60) || 'Watchlist',
+    werte: (Array.isArray(l.werte) ? l.werte : []).filter((w) => w && typeof w.id === 'string' && WERT_QUELLEN.includes(w.quelle)
+      && typeof w.symbol === 'string' && w.symbol.length > 0).slice(0, 100).map((w) => ({
+      id: w.id, quelle: w.quelle, symbol: kurzerText(w.symbol, 40), boerse: kurzerText(w.boerse, 20), boerseName: kurzerText(w.boerseName, 40),
+      name: kurzerText(w.name, 120) || w.symbol, art: WERT_ARTEN.includes(w.art) ? w.art : 'sonstiges',
+      waehrung: kurzerText(w.waehrung, 5), fundamentalSymbol: kurzerText(w.fundamentalSymbol, 20),
+      manuell: bereinigeManuelleJahre(w.manuell),
+    })),
+  }));
+}
+
+function bereinigeInvestieren(roh) {
+  const e = JSON.parse(JSON.stringify(STANDARD_INVESTIEREN));
+  if (!roh || typeof roh !== 'object') return e;
+  for (const f of ['listeId', 'wertId', 'benchmarkId']) if (typeof roh[f] === 'string') e[f] = roh[f];
+  if (['1M', '3M', '6M', '1J', '2J', '5J', 'Max'].includes(roh.zeitraum)) e.zeitraum = roh.zeitraum;
+  if (['kerzen', 'linie'].includes(roh.darstellung)) e.darstellung = roh.darstellung;
+  if (Number.isFinite(roh.risikofrei) && roh.risikofrei > -5 && roh.risikofrei < 20) e.risikofrei = roh.risikofrei;
+  if (Array.isArray(roh.vergleich)) e.vergleich = roh.vergleich.filter((x) => typeof x === 'string').slice(0, 3);
+  if (roh.anzeigen && typeof roh.anzeigen === 'object') for (const k of Object.keys(e.anzeigen)) if (typeof roh.anzeigen[k] === 'boolean') e.anzeigen[k] = roh.anzeigen[k];
+  if (roh.dcf && typeof roh.dcf === 'object') for (const k of Object.keys(e.dcf)) if (Number.isFinite(roh.dcf[k])) e.dcf[k] = roh.dcf[k];
+  return e;
+}
+
 // Prüft und repariert Daten (aus dem Speicher oder einer Sicherungsdatei).
 // Versteht Version 1 (nur eine Liste von Buchungen) und Version 2.
 function bereinige(roh) {
@@ -218,7 +275,8 @@ function bereinige(roh) {
   const sparprojekte = (Array.isArray(quelle.sparprojekte) ? quelle.sparprojekte : [])
     .filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string'
       && ['sparplan', 'anschaffung', 'bausparen'].includes(p.art));
-  return { posten, buchungen, wiederkehrend, sparen: bereinigeSparen(quelle.sparen), sparprojekte };
+  return { posten, buchungen, wiederkehrend, sparen: bereinigeSparen(quelle.sparen), sparprojekte,
+    watchlists: bereinigeWatchlists(quelle.watchlists), investieren: bereinigeInvestieren(quelle.investieren) };
 }
 
 function ladeDaten() {
@@ -556,6 +614,7 @@ function zeigeMenue() {
   $('menue-inflation').textContent = `${String(INFLATION_AKTUELL.wert).replace('.', ',')} %${veraltet ? ' ⚠' : ''}`;
   $('menue-inflation').className = veraltet ? 'warntext' : '';
   $('menue-inflation').title = veraltet || '';
+  zeigeMenueInvestieren();   // investieren.js
 }
 
 // ---------------------------------------------------------------------
@@ -1162,7 +1221,7 @@ function ladeBeispieldaten() {
 }
 
 function loescheAlles() {
-  if (!confirm('ALLE Daten löschen (Posten, Buchungen, wiederkehrende Buchungen, Spar-Berechnungen und Einstellungen)? Das kann nicht rückgängig gemacht werden (außer mit einer Sicherung).')) return;
+  if (!confirm('ALLE Daten löschen (Posten, Buchungen, wiederkehrende Buchungen, Spar-Berechnungen, Watchlists und Einstellungen)? Das kann nicht rückgängig gemacht werden (außer mit einer Sicherung).')) return;
   daten = leereDaten();
   speichere();
   setzePostenFormularZurueck();
@@ -1194,10 +1253,11 @@ function aktualisiere() {
   aktualisiereFormular();
   zeigeWiederkehrende();   // erfassung.js
   aktualisiereSparen();    // sparen.js
+  aktualisiereInvestieren();   // investieren.js (zeichnet nur, wenn der Bereich offen ist)
 }
 
-const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen' };
-const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen' };
+const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen', investieren: 'ansicht-investieren' };
+const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen', investieren: 'Investieren' };
 
 // Adresse (#/, #/finanzen/<reiter> oder #/sparen/<reiter>) entscheidet, was angezeigt wird.
 // So funktioniert auch der Zurück-Knopf des Browsers.
@@ -1241,7 +1301,7 @@ function starteApp() {
   $('knopf-beispiel').addEventListener('click', ladeBeispieldaten);
   $('knopf-loeschen').addEventListener('click', loescheAlles);
   document.querySelectorAll('[data-reiter]').forEach((knopf) => {
-    const bereich = knopf.closest('.ansicht').id === 'ansicht-sparen' ? 'sparen' : 'finanzen';
+    const bereich = Object.keys(ANSICHTEN).find((b) => ANSICHTEN[b] === knopf.closest('.ansicht').id) || 'finanzen';
     knopf.addEventListener('click', () => { location.hash = `#/${bereich}/${knopf.dataset.reiter}`; });
   });
   window.addEventListener('hashchange', zeigeAnsicht);
@@ -1256,6 +1316,7 @@ function starteApp() {
   starteErfassung();  // erfassung.js
   starteSparen();     // sparen.js
   starteLivedaten();  // livedaten.js – holt neue Inflationsdaten im Hintergrund
+  starteInvestieren(); // investieren.js
 
   // Fällige wiederkehrende Buchungen seit dem letzten Öffnen eintragen
   if (erzeugeFaelligeBuchungen() > 0) speichere();

@@ -541,3 +541,92 @@ details.erklaerung ul, details.erklaerung ol { display: grid; gap: 6px; margin: 
 }
 .kachel .live-marke { justify-self: start; margin-left: 0; }
 @media (prefers-reduced-motion: reduce) { .live-laeuft .live-symbol { animation: none; } }
+
+/* =====================================================================
+   Investieren
+   ===================================================================== */
+.menue-kachel:nth-child(3) .menue-symbol { background: linear-gradient(135deg, #f97316, #e11d48); }
+.leise { color: var(--text-leise); }
+.kleiner { font-size: 0.78rem; color: var(--text-leise); }
+.analyse-hinweis { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-leise); font-size: 0.84rem; }
+.watchlist-leiste { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 10px 0 16px; }
+.watchlist-leiste label { min-width: min(100%, 240px); }
+.such-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; grid-column: span 2; }
+@media (max-width: 640px) { .such-zeile { grid-column: 1 / -1; } }
+#wl-ergebnisse { margin-top: 14px; }
+.karte h3 { margin: 18px 0 10px; font-size: 1rem; }
+.formular.kompakt { margin-bottom: 14px; }
+
+/* Steuerleiste: Wert, Zeitraum, Darstellung */
+.steuerleiste { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; padding: 14px 18px; position: sticky; top: 58px; z-index: 4; }
+.steuerleiste label { min-width: min(100%, 260px); flex: 1 1 260px; }
+.segment { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; background: var(--karte-2); border: 1px solid var(--rand); border-radius: 12px; }
+.segment button { height: 32px; padding: 0 11px; border: none; background: transparent; border-radius: 9px; font-size: 0.85rem; color: var(--text-leise); }
+.segment button:hover { background: var(--karte); color: var(--text); }
+.segment button[aria-pressed="true"] { background: var(--karte); color: var(--akzent); box-shadow: var(--schatten-1); font-weight: 650; }
+
+.optionen { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 12px; padding: 0; border: none; }
+.optionen legend { padding: 0; margin-bottom: 4px; font-size: 0.8rem; font-weight: 600; color: var(--text-leise); }
+.optionen .haken-feld { padding: 4px 0; font-size: 0.86rem; }
+.haken-liste { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 12px; }
+
+/* Kursdiagramm */
+.kursdiagramm-huelle { margin-top: 4px; }
+.kursdiagramm .kd-auf { fill: var(--pos); stroke: var(--pos); }
+.kursdiagramm .kd-ab { fill: var(--neg); stroke: var(--neg); }
+.kursdiagramm .kd-docht { fill: none; stroke-width: 1; }
+.kursdiagramm .kd-koerper { stroke-width: 0; }
+.kursdiagramm .kd-volumen, .kursdiagramm .kd-histo { stroke: none; fill-opacity: 0.45; }
+.kursdiagramm .kd-kurslinie { stroke: var(--serie-1); }
+.kursdiagramm .kd-flaeche { fill: var(--serie-1); fill-opacity: 0.08; }
+.kursdiagramm .kd-overlay { stroke-width: 1.6; }
+.kursdiagramm .kd-band { fill: var(--serie-neutral); fill-opacity: 0.1; }
+.kursdiagramm .kd-bandrand { fill: none; stroke: var(--serie-neutral); stroke-width: 1; stroke-dasharray: 3 3; }
+.kursdiagramm .kd-niveau { stroke: var(--text-leise); stroke-width: 1; stroke-dasharray: 6 4; opacity: 0.6; }
+.kursdiagramm .kd-niveautext { fill: var(--text-leise); font-size: 10.5px; }
+.kursdiagramm .kd-letztlinie { stroke: var(--text-leise); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+.kursdiagramm .kd-marke { fill: var(--text); }
+.kursdiagramm .kd-marke.kd-cursor { fill: var(--text-leise); }
+.kursdiagramm .kd-markentext { fill: var(--karte); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kursdiagramm .kd-feld { fill: none; stroke: var(--gitter); }
+.kursdiagramm .kd-hilfslinie { stroke: var(--achse); stroke-width: 1; stroke-dasharray: 3 3; }
+.kursdiagramm .kd-zeitgitter { stroke: var(--gitter); stroke-width: 1; }
+.kursdiagramm .kd-legendentext { fill: var(--text-leise); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.kursdiagramm .kd-fokus { fill: var(--serie-1); }
+.kursdiagramm .kd-waagerecht { stroke-dasharray: 3 3; }
+.sparkline { display: block; }
+.sparkline-linie { fill: none; stroke: var(--serie-1); stroke-width: 1.5; stroke-linejoin: round; }
+.sparkline-punkt { fill: var(--serie-1); }
+.watchlist-tabelle td { vertical-align: middle; }
+
+/* Einstufungen und Signale: immer Symbol + Text, Farbe nur als zusätzliches Merkmal */
+.einstufung, .signal-marke { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
+.einstufung i, .signal-marke i {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%; font-style: normal; font-size: 0.66rem; font-weight: 800;
+}
+.einstufung.gut i { background: var(--status-gut); color: #fff; }
+.einstufung.mittel i { background: var(--status-warnung); color: #1b1300; }
+.einstufung.schwach i { background: var(--status-kritisch); color: #fff; }
+.signal-marke.positiv i { background: var(--pos); color: #fff; }
+.signal-marke.negativ i { background: var(--neg); color: #fff; }
+.signal-marke.neutral i { background: var(--serie-neutral); color: #fff; }
+
+.kennzahl-gruppen { display: grid; gap: 22px; }
+.kennzahl-gruppe h3 { margin: 0 0 4px; }
+.profil-zeile { margin: 0 0 8px; }
+.pruefliste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.pruefliste li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
+.pruefliste i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 0.7rem; font-weight: 800; }
+.pruefliste .ja i { background: var(--status-gut); color: #fff; }
+.pruefliste .nein i { background: var(--status-kritisch); color: #fff; }
+.pruefliste .offen i { background: var(--karte-2); color: var(--text-leise); border: 1px solid var(--rand); }
+
+.tabelle td.korrelation.pos { background: color-mix(in srgb, var(--pos) var(--staerke), transparent); }
+.tabelle td.korrelation.neg { background: color-mix(in srgb, var(--neg) var(--staerke), transparent); }
+
+.schluessel-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 6px; }
+@media (max-width: 640px) { .schluessel-zeile { grid-template-columns: minmax(0, 1fr); } .steuerleiste { position: static; } }
+.aufzaehlung { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--text-leise); font-size: 0.9rem; }
+#fm-details summary { cursor: pointer; }
+#fm-details[open] summary { margin-bottom: 12px; }

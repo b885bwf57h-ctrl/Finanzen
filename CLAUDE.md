@@ -7,7 +7,7 @@
 
 ## Ziel der App
 Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird selbst eingetragen.
-- **Hauptmenü** (Startseite) mit den Bereichen **Finanzstatus** und **Sparen** sowie einer
+- **Hauptmenü** (Startseite) mit den Bereichen **Finanzstatus**, **Sparen** und **Investieren** sowie einer
   Platzhalter-Kachel „Weitere Bereiche“ für später.
 - **Finanzstatus** (früher „Finanzübersicht“): einfache private **Bilanz** (Vermögen, Schulden,
   Nettovermögen), Einnahmen/Ausgaben/Cashflow, „wohin ist das Geld geflossen“, lokal berechnete Tipps.
@@ -17,6 +17,12 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   **Bausparvertrag** mit Spar- und Darlehensphase, Förderung, Vergleich mit Tagesgeld + Bankkredit und
   Zinsschwelle) – nominal und real, Barwert/Kapitalwert, interner Zinsfuß, Annuität, wählbare Inflationsannahme.
   Erklärt die Begriffe verständlich (Reiter „Wissen“, „So wurde gerechnet“).
+- **Investieren** – reines **Analysewerkzeug, keine Orders** (keine Depot-/Broker-Verbindung, nur lesen):
+  Watchlists (mehrere), Kurse aus dem Internet (Twelve Data, Alpha Vantage, CoinGecko, EZB, eigene CSV-Datei),
+  technische Analyse (Kerzenchart, SMA/EMA, Bollinger, RSI, MACD, Stochastik, ADX, OBV, Unterstützung/Widerstand,
+  Pivot-Punkte, Signalübersicht, Rendite/Risiko inkl. Sharpe, Sortino, Drawdown, VaR, Beta), Fundamentalanalyse
+  (Kennzahlen mit Einstufung, Piotroski F-Score, Altman Z-Score, DCF + umgekehrter DCF, Graham-Zahl, Mehrjahresverlauf,
+  eigene Zahlen aus dem Geschäftsbericht), Vergleich (Wertentwicklung, Kennzahlen, Korrelationsmatrix).
 - Keine KI. Tipps sind feste Faustregeln. Inflationsdaten sind eingebaut **und** werden automatisch aus dem Internet
   aktualisiert (nur öffentliche Statistiken von Eurostat/EZB, abschaltbar – siehe „Live-Daten“).
 
@@ -33,10 +39,17 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `app.js` – Kern: Speichern, Geld-Hilfen, Bilanz, Finanzstatus, Navigation, Start (`starteApp`)
   - `erfassung.js` – Schnelleingabe-Parser, Liste einfügen, Schnellstart, wiederkehrende Buchungen
   - `sparen.js` – Sparquote, Rechner (Rechenkerne `berechneSparplan`, `berechneAnschaffung`), Inflation
+  - `analyse.js` – reine Rechenlogik Investieren: Indikatoren, Risiko, Signale, Fundamental-Kennzahlen, Scores, DCF
+  - `marktdaten.js` – Datenanbieter (`ANBIETER`), Schlüssel, Abruf-Warteschlange mit Abständen/Tageslimits,
+    Antwort-Leser (`lese…`), CSV-Import, Zwischenspeicher, EZB-Wechselkurse (`inEuro`)
+  - `kursdiagramm.js` – `zeichneKursdiagramm` (Kerzen/Linie, Indikatorfelder, Fadenkreuz) und `zeichneSparkline`
+  - `investieren.js` – Oberfläche Investieren (`aktualisiereInvestieren`, `starteInvestieren`)
 - Alle Skripte teilen sich den globalen Bereich; gestartet wird über `DOMContentLoaded`.
 - Navigation über die Adresse: `#/` = Hauptmenü, `#/finanzen/<reiter>`
   (`ueberblick`, `schnellstart`, `buchungen`, `posten`, `auswertung`, `daten`),
-  `#/sparen/<reiter>` (`sparquote`, `rechner`, `inflation`, `wissen`).
+  `#/sparen/<reiter>` (`sparquote`, `rechner`, `inflation`, `wissen`),
+  `#/investieren/<reiter>` (`watchlists`, `technisch`, `fundamental`, `vergleich`, `datenquellen`, `wissen`).
+- Globale Namen müssen über alle Dateien eindeutig sein (gemeinsamer Bereich!) – sonst lädt eine Datei gar nicht.
 - Code-Bezeichner und Kommentare sind auf Deutsch.
 - Text immer mit `textContent` einfügen (Hilfsfunktion `el`), nie mit `innerHTML`.
 - Gestaltung: alle Farben als Variablen in `style.css`, mit eigenem dunklem Modus. Diagrammfarben nur über
@@ -49,7 +62,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 ## Datenspeicherung (wichtig)
 - Daten liegen **nur lokal** im `localStorage` des Browsers unter `finanzapp.daten.v2`.
   **Private Daten werden nie ins Internet gesendet** – das soll so bleiben. Einzige Netzwerkzugriffe: die festen
-  Abfrage-Adressen in `LIVE_QUELLEN` (livedaten.js), ohne Nutzerdaten, ohne Cookies, ohne Referrer.
+  Abfrage-Adressen in `LIVE_QUELLEN` (livedaten.js) und `ANBIETER` (marktdaten.js), ohne Nutzerdaten, ohne
+  Cookies, ohne Referrer. An Marktdaten-Anbieter gehen nur Wertpapier-Kürzel und der Schlüssel des Nutzers.
 - Alte Version `finanzapp.buchungen.v1` wird beim ersten Start automatisch übernommen und nicht gelöscht.
 - Sicherung über „Sicherung herunterladen“ / „Sicherung einspielen“ (versteht v1 und v2).
 - **Alle Beträge in Cent als ganze Zahlen** (Skill `geld-rechnen`). Prozentsätze sind Zahlen (z. B. `2.5`).
@@ -65,6 +79,15 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
     rhythmus: 1|3|12, tag, start, ende|null, erzeugtBis }` – fällige Termine werden beim Öffnen eingetragen.
   - `sparen`: `{ zielQuote, inflationsArt, eigeneInflation, rendite, jahre, zinsen: { postenId: % } }`
   - `sparprojekte`: `{ id, art: "sparplan"|"anschaffung"|"bausparen", name, werte, inflation? }`
+  - `watchlists`: `{ id, name, werte: [{ id, quelle, symbol, boerse, boerseName, name, art, waehrung,
+    fundamentalSymbol, manuell: [Geschäftsjahre in Mio.] }] }`; `investieren`: Einstellungen (Auswahl, Zeitraum,
+    Indikatoren, DCF-Annahmen) – geprüft von `bereinigeWatchlists` / `bereinigeInvestieren` in app.js.
+  - Ausnahme von „alles in Cent“: **Marktkurse und Unternehmenszahlen sind Kommazahlen** (Kurse mit vielen
+    Nachkommastellen, Bilanzwerte in Mio.). Sie sind keine Buchungen und werden nur für Verhältnisse genutzt.
+- Öffentliche Marktdaten liegen **nicht** in den Finanzdaten/Sicherungen, sondern im Zwischenspeicher:
+  `finanzapp.kurse.v1.<quelle|symbol|börse>`, `finanzapp.fundamental.v1.<SYMBOL>`, `finanzapp.wechselkurse.v1`,
+  Zähler `finanzapp.abrufe.v1`. Bei vollem Speicher werden die ältesten Kurse gelöscht (eigene CSV-Kurse nie).
+- **API-Schlüssel** nur unter `finanzapp.schluessel.v1` im Browser – nie im Code, nie in der Sicherung, nie in Git.
 - Live-Daten liegen getrennt unter `finanzapp.livedaten.v1` (öffentliche Werte, nicht Teil der Sicherung):
   `{ aktiv, letzterVersuch, letzterErfolg, fehler, hvpi, spf, ces }` – geprüft von `bereinigeLivedaten()`.
 - Neue **optionale** Felder sind abwärtskompatibel und brauchen keinen neuen Schlüssel.
@@ -100,12 +123,25 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Anstehend (Stand 01.12.2026): Destatis endgültige Novemberrate (10.12.2026),
   Bundesbank-Prognose Dezember 2026, EZB-Projektionen Dezember 2026, jährlich die Historie ergänzen.
 
+## Investieren: Datenanbieter (geprüft 02.12.2026)
+- CORS erlaubt (funktioniert aus lokaler Datei): Twelve Data, Alpha Vantage, FMP, Finnhub, CoinGecko, EZB.
+  **Kein CORS** (geht nicht): Yahoo Finance, Stooq, SEC EDGAR.
+- Twelve Data: `symbol_search` geht ohne Schlüssel; `time_series` mit `mic_code`, 1300 Tage; Fehler kommen als
+  `{status:"error", code}` im Inhalt. Alpha Vantage meldet Limits mit HTTP 200 und `Information`/`Note`.
+- Gratis-Grenzen: Twelve Data 800/Tag, 8/Min.; Alpha Vantage 25/Tag (Fundamentalanalyse = 4 Abrufe, 7 Tage gespeichert).
+- Fundamentaldaten gibt es gratis praktisch nur für US-Unternehmen; für deutsche Werte „Zahlen selbst eintragen“.
+
 ## Testen
 - Kein Browser-Automat vorhanden (nur Safari). Logik lässt sich mit `osascript -l JavaScript` testen
   (Skripte laden, `localStorage`/`document` durch Attrappen ersetzen). Syntax: `osacompile -l JavaScript`.
 - Für die Oberfläche gibt es eine selbst gebaute Browser-Attrappe (DOM-Nachbau in JavaScript), die
   `index.html` einliest, alle Skripte ausführt und durch alle Bereiche klickt – findet Laufzeitfehler,
   aber nicht, wie es aussieht. Die Optik muss der Nutzer im Browser prüfen.
+- **Wichtig für Tests mit `osascript`:** Promise-Schritte laufen dort nur nach dem Hauptskript, nicht während
+  `delay()`. Asynchrone Abläufe deshalb als `async`-Kette auf oberster Ebene starten; `setTimeout` durch eine
+  Warteschlange ersetzen, die in der Kette abgearbeitet wird.
+- Indikatoren wurden gegen eine unabhängige Python-Umsetzung und das RSI-Lehrbuchbeispiel geprüft (exakt 70,46;
+  StockCharts zeigt 70,53 wegen gerundeter Zwischenwerte).
 - Live-Daten: echte Antworten einmal mit `curl` holen und den Lesefunktionen (`leseHvpi`, `leseSpf`, `leseCes`)
   übergeben; `fetch` und `Date` im Test durch Attrappen ersetzen (offline, Fehler 503, Zukunftsdatum).
 
@@ -128,3 +164,5 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Eigene Kategorien anlegen
 - Budgets pro Kategorie (daraus genauere Spartipps)
 - Genauere Steuerberechnung im Rechner (Sparerpauschbetrag, Teilfreistellung)
+- Investieren: Depot-Übersicht (eigene Käufe erfassen, ohne Orders), Branchen-Vergleich der Kennzahlen,
+  Quartalszahlen, Dividendenkalender, weitere Anbieter (z. B. FMP) als zusätzliche Bausteine
