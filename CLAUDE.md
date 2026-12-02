@@ -17,7 +17,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   **Bausparvertrag** mit Spar- und Darlehensphase, Förderung, Vergleich mit Tagesgeld + Bankkredit und
   Zinsschwelle) – nominal und real, Barwert/Kapitalwert, interner Zinsfuß, Annuität, wählbare Inflationsannahme.
   Erklärt die Begriffe verständlich (Reiter „Wissen“, „So wurde gerechnet“).
-- Keine KI, kein Internet: Tipps sind feste Faustregeln, Inflationsdaten sind fest eingebaut.
+- Keine KI. Tipps sind feste Faustregeln. Inflationsdaten sind eingebaut **und** werden automatisch aus dem Internet
+  aktualisiert (nur öffentliche Statistiken von Eurostat/EZB, abschaltbar – siehe „Live-Daten“).
 
 ## Technik
 - Reines HTML, CSS und JavaScript – **keine Installation, kein Build-Schritt, keine externen Bibliotheken**.
@@ -25,7 +26,9 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `index.html` – Aufbau: Ansichten `#ansicht-menue`, `#ansicht-finanzen`, `#ansicht-sparen`, jeweils mit Reitern
   - `style.css` – Aussehen (Farben als CSS-Variablen, mit Dunkelmodus)
   - `inflationsdaten.js` – Inflationsprognosen, Umfragen, Historie **mit Quellen**, Statistik
-    (Mittelwert, Median, Standardabweichung je Jahr) und die 12 Szenarien (nach `gruppe` sortiert)
+    (Mittelwert, Median, Standardabweichung je Jahr) und die 12 Szenarien (nach `gruppe` sortiert).
+    Szenarien entstehen in `baueSzenarien()` und werden nach neuen Live-Daten neu berechnet.
+  - `livedaten.js` – automatischer Abruf von Eurostat/EZB, Prüfung, Zwischenspeicher, Anzeige „Automatische Aktualisierung“
   - `diagramme.js` – gemeinsame Diagrammfunktion `zeichneDiagramm` (Balken/Linien, Legende, Hover, Tastatur)
   - `app.js` – Kern: Speichern, Geld-Hilfen, Bilanz, Finanzstatus, Navigation, Start (`starteApp`)
   - `erfassung.js` – Schnelleingabe-Parser, Liste einfügen, Schnellstart, wiederkehrende Buchungen
@@ -45,7 +48,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 
 ## Datenspeicherung (wichtig)
 - Daten liegen **nur lokal** im `localStorage` des Browsers unter `finanzapp.daten.v2`.
-  Nichts wird ins Internet gesendet – das soll so bleiben.
+  **Private Daten werden nie ins Internet gesendet** – das soll so bleiben. Einzige Netzwerkzugriffe: die festen
+  Abfrage-Adressen in `LIVE_QUELLEN` (livedaten.js), ohne Nutzerdaten, ohne Cookies, ohne Referrer.
 - Alte Version `finanzapp.buchungen.v1` wird beim ersten Start automatisch übernommen und nicht gelöscht.
 - Sicherung über „Sicherung herunterladen“ / „Sicherung einspielen“ (versteht v1 und v2).
 - **Alle Beträge in Cent als ganze Zahlen** (Skill `geld-rechnen`). Prozentsätze sind Zahlen (z. B. `2.5`).
@@ -60,12 +64,29 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `wiederkehrend`: `{ id, typ, betragCent, kategorie|vonId+nachId, postenId?, beschreibung,
     rhythmus: 1|3|12, tag, start, ende|null, erzeugtBis }` – fällige Termine werden beim Öffnen eingetragen.
   - `sparen`: `{ zielQuote, inflationsArt, eigeneInflation, rendite, jahre, zinsen: { postenId: % } }`
-  - `sparprojekte`: `{ id, art: "sparplan"|"anschaffung", name, werte }`
+  - `sparprojekte`: `{ id, art: "sparplan"|"anschaffung"|"bausparen", name, werte, inflation? }`
+- Live-Daten liegen getrennt unter `finanzapp.livedaten.v1` (öffentliche Werte, nicht Teil der Sicherung):
+  `{ aktiv, letzterVersuch, letzterErfolg, fehler, hvpi, spf, ces }` – geprüft von `bereinigeLivedaten()`.
 - Neue **optionale** Felder sind abwärtskompatibel und brauchen keinen neuen Schlüssel.
   Wenn sich die Bedeutung bestehender Felder ändert: neuer Schlüssel (`v3`) + Umwandlung der alten Daten.
 
+## Live-Daten (automatische Aktualisierung)
+- Beim Start werden zwischengespeicherte Live-Werte sofort angewendet (funktioniert offline), danach wird
+  höchstens **einmal pro Stunde** im Hintergrund abgerufen (auch bei `online` / Fenster wieder sichtbar).
+  Schalter und Knopf „Jetzt aktualisieren“ im Reiter Sparen → Inflation.
+- Quellen (alle mit `Access-Control-Allow-Origin: *`, funktionieren also auch aus einer lokalen Datei):
+  - Eurostat `prc_hicp_minr` (HVPI DE, ECOICOP 2, `coicop18=TOTAL`; Einheiten `RCH_A` und `I25`) →
+    aktuelle Rate und Jahresraten (Index-Jahresdurchschnitt ÷ Vorjahr)
+  - EZB `SPF/Q.U2.HICP.POINT..Q.AVG` → Profi-Umfrage (Jahre bis +2, `LT` = langfristig)
+  - EZB `CES/M.DE.ALL.T.{C1120,C1220,E2020}.NUM_VAR.WM` → Median-Erwartung Haushalte Deutschland 12 M./3 J./5 J.
+- Regel: Live-Werte werden nur übernommen, wenn sie **neuer** sind als die eingebauten (Monat/Runde vergleichen).
+  Historie: nur abgeschlossene Jahre nach dem letzten eingebauten Jahr (dann HVPI statt VPI, gekennzeichnet).
+- Nicht live verfügbar (nur PDF/Text): EU-Kommission, Sachverständigenrat, Bundesregierung, Gemeinschaftsdiagnose,
+  Bundesbank, Bundesbank-Haushaltspanel, EZB-Stabsprojektionen → weiter von Hand pflegen.
+- Neue Quelle hinzufügen: vorher mit `curl -H "Origin: null" -D -` prüfen, ob CORS erlaubt ist.
+
 ## Eingebaute Daten aktualisieren
-- **Die App aktualisiert nichts selbst** (bewusst kein Internetzugriff). Ab 3 Monaten Alter zeigt sie
+- Die Prognosen der Institutionen aktualisieren sich **nicht** selbst. Ab 3 Monaten Alter zeigt die App
   eine Warnung (`datenWarnung()` in sparen.js) im Sparen-Bereich und im Hauptmenü.
 - Die Inflation wird monatsgenau gewichtet: „Jahr 1“ = die nächsten 12 Monate; Prognosen zweier
   Kalenderjahre werden anteilig gemischt (`inflationsPfad` in sparen.js).
@@ -85,6 +106,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Für die Oberfläche gibt es eine selbst gebaute Browser-Attrappe (DOM-Nachbau in JavaScript), die
   `index.html` einliest, alle Skripte ausführt und durch alle Bereiche klickt – findet Laufzeitfehler,
   aber nicht, wie es aussieht. Die Optik muss der Nutzer im Browser prüfen.
+- Live-Daten: echte Antworten einmal mit `curl` holen und den Lesefunktionen (`leseHvpi`, `leseSpf`, `leseCes`)
+  übergeben; `fetch` und `Date` im Test durch Attrappen ersetzen (offline, Fehler 503, Zukunftsdatum).
 
 ## App öffnen
 - Im Finder `index.html` doppelklicken → öffnet sich im Standardbrowser.

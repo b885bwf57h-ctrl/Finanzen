@@ -552,7 +552,7 @@ function zeigeMenue() {
 
   $('menue-sparquote').textContent = `${String(daten.sparen.zielQuote).replace('.', ',')} %`;
   const veraltet = datenWarnung();   // sparen.js
-  $('menue-inflation-titel').textContent = `Inflation (${INFLATION_AKTUELL.zeitraum.replace(' (vorläufig)', '')})`;
+  $('menue-inflation-titel').textContent = `Inflation (${INFLATION_AKTUELL.zeitraum.replace(/ \(.*\)$/, '')}${INFLATION_AKTUELL.live ? ' · live' : ''})`;
   $('menue-inflation').textContent = `${String(INFLATION_AKTUELL.wert).replace('.', ',')} %${veraltet ? ' ⚠' : ''}`;
   $('menue-inflation').className = veraltet ? 'warntext' : '';
   $('menue-inflation').title = veraltet || '';
@@ -1255,6 +1255,7 @@ function starteApp() {
 
   starteErfassung();  // erfassung.js
   starteSparen();     // sparen.js
+  starteLivedaten();  // livedaten.js – holt neue Inflationsdaten im Hintergrund
 
   // Fällige wiederkehrende Buchungen seit dem letzten Öffnen eintragen
   if (erzeugeFaelligeBuchungen() > 0) speichere();

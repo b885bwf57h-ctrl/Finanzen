@@ -517,3 +517,27 @@ details.erklaerung ul, details.erklaerung ol { display: grid; gap: 6px; margin: 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Live-Daten (automatische Aktualisierung) ---------- */
+.live-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.live-kopf h2 { margin: 0; }
+.live-schalter { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+.live-status { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 8px; font-size: 0.92rem; }
+.live-symbol {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; font-weight: 800;
+  background: var(--karte-2); color: var(--text-leise);
+}
+.live-gut .live-symbol { background: var(--status-gut); color: #fff; }
+.live-warnung .live-symbol { background: var(--status-warnung); color: #1b1300; }
+.live-laeuft .live-symbol { background: var(--akzent); color: #fff; animation: live-drehen 1s linear infinite; }
+@keyframes live-drehen { to { transform: rotate(360deg); } }
+.live-liste { display: grid; gap: 6px; margin: 0 0 14px; padding-left: 20px; color: var(--text-leise); font-size: 0.88rem; overflow-wrap: anywhere; }
+.live-liste strong { color: var(--text); font-weight: 600; }
+.live-marke {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+  color: var(--akzent); background: color-mix(in srgb, var(--akzent) 14%, transparent);
+}
+.kachel .live-marke { justify-self: start; margin-left: 0; }
+@media (prefers-reduced-motion: reduce) { .live-laeuft .live-symbol { animation: none; } }

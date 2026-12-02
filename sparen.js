@@ -129,7 +129,10 @@ function datenalterMonate() {
 function datenWarnung() {
   const alter = datenalterMonate();
   if (alter < DATEN_VERALTET_AB_MONATEN) return null;
-  return `Die Inflationsdaten sind ${alter} Monate alt (Stand ${datumDeutsch(INFLATION_DATENSTAND)}). Prognosen werden mehrmals im Jahr überarbeitet – die Werte sollten aktualisiert werden, bevor du dich auf die Ergebnisse verlässt.`;
+  if (liveFrisch()) {   // livedaten.js: Messwerte und EZB-Umfragen sind aktuell, die Institutionen-Prognosen nicht
+    return `Die Prognosen der Institutionen (EU, Sachverständigenrat, Bundesregierung, Gemeinschaftsdiagnose, Bundesbank) sind ${alter} Monate alt (Stand ${datumDeutsch(INFLATION_DATENSTAND)}) – sie lassen sich nicht automatisch abrufen und sollten von Hand aktualisiert werden. Inflationsrate und EZB-Umfragen sind automatisch aktuell.`;
+  }
+  return `Die Inflationsdaten sind ${alter} Monate alt (Stand ${datumDeutsch(INFLATION_DATENSTAND)}). Prognosen werden mehrmals im Jahr überarbeitet – die Werte sollten aktualisiert werden, bevor du dich auf die Ergebnisse verlässt.${livedaten.aktiv ? ' Die automatische Aktualisierung hat zuletzt keine Verbindung bekommen.' : ' Tipp: Im Reiter „Inflation“ lässt sich die automatische Aktualisierung einschalten.'}`;
 }
 
 function zeigeInflationsBanner() {
@@ -1013,14 +1016,16 @@ function zeigeInflation() {
   const warnung = datenWarnung();
   $('inflation-stand').textContent = warnung
     ? `⚠ ${warnung}`
-    : `Datenstand: ${datumDeutsch(INFLATION_DATENSTAND)}. Prognosen werden mehrmals im Jahr aktualisiert – die Werte hier bitte regelmäßig prüfen lassen.`;
+    : `Eingebaute Prognosen: Stand ${datumDeutsch(INFLATION_DATENSTAND)}. Mit „live“ markierte Zeilen werden automatisch aktualisiert.`;
   $('inflation-stand').classList.toggle('warntext', !!warnung);
 
   const a = INFLATION_AKTUELL;
   $('inflation-aktuell').replaceChildren(
     el('span', { class: 'kachel-titel', text: `Aktuelle Inflation in Deutschland – ${a.zeitraum}` }),
     el('span', { class: 'kachel-wert', text: `${zahlText(a.wert)} %` }),
-    el('span', { class: 'kachel-erklaerung' }, [`${a.messgroesse}. Quelle: `, verlinkt(a.quelle, a.link), `, ${datumDeutsch(a.veroeffentlicht)}`]),
+    el('span', { class: 'kachel-erklaerung' }, [`${a.messgroesse}. Quelle: `, verlinkt(a.quelle, a.link),
+      a.live ? `, automatisch abgerufen am ${datumDeutsch(a.veroeffentlicht)}` : `, ${datumDeutsch(a.veroeffentlicht)}`]),
+    a.live ? el('span', { class: 'live-marke', text: 'live' }) : null,
   );
 
   // Auswahl der Erwartungsart, nach Gruppen
@@ -1065,24 +1070,26 @@ function zeigeInflation() {
   $('inflation-eigene-feld').hidden = aktuellesSzenario().id !== 'eigene';
 
   // Quellen-Tabelle
-  const kopf = el('tr', {}, ['Quelle', 'Art / Messgröße', '2026', '2027', '2028', 'langfristig', 'Stand'].map((t, i) => el('th', { class: i >= 2 && i <= 5 ? 'zahl' : '', text: t })));
+  // Jahresspalten wandern mit: laufendes Jahr und die zwei folgenden
+  const j0 = new Date().getFullYear(), [ja, jb, jc] = [j0, j0 + 1, j0 + 2];
+  const kopf = el('tr', {}, ['Quelle', 'Art / Messgröße', String(ja), String(jb), String(jc), 'langfristig', 'Stand'].map((t, i) => el('th', { class: i >= 2 && i <= 5 ? 'zahl' : '', text: t })));
   const wert = (x) => (x === undefined || x === null ? '–' : `${zahlText(x)} %`);
   const zeilen = INFLATION_QUELLEN.map((q) => {
     const umfrage = q.naechste12Monate !== undefined;
     return el('tr', {}, [
-      el('td', { class: 'umbruch' }, verlinkt(q.name, q.link)),
+      el('td', { class: 'umbruch' }, [verlinkt(q.name, q.link), q.live ? el('span', { class: 'live-marke', text: 'live' }) : null]),
       el('td', { class: 'umbruch', text: `${q.art} · ${q.messgroesse}` }),
-      el('td', { class: 'zahl', text: umfrage ? '' : wert(q.jahre?.[2026]) }),
-      el('td', { class: 'zahl', text: umfrage ? `12 Mon.: ${wert(q.naechste12Monate)}` : wert(q.jahre?.[2027]) }),
-      el('td', { class: 'zahl', text: umfrage ? (q.in3Jahren ? `3 J.: ${wert(q.in3Jahren)}` : '') : wert(q.jahre?.[2028]) }),
+      el('td', { class: 'zahl', text: umfrage ? '' : wert(q.jahre?.[ja]) }),
+      el('td', { class: 'zahl', text: umfrage ? `12 Mon.: ${wert(q.naechste12Monate)}` : wert(q.jahre?.[jb]) }),
+      el('td', { class: 'zahl', text: umfrage ? (q.in3Jahren ? `3 J.: ${wert(q.in3Jahren)}` : '') : wert(q.jahre?.[jc]) }),
       el('td', { class: 'zahl', text: q.in5Jahren ? `5 J.: ${wert(q.in5Jahren)}` : q.langfristig ? `${wert(q.langfristig)} (${q.langfristigText})` : '–' }),
       el('td', { text: monatJahr(q.stand) }),
     ]);
   });
   const schnitt = el('tr', { class: 'zeile-summe' }, [
     el('td', { text: 'Durchschnitt der Deutschland-Prognosen' }), el('td', { text: 'fließt in „Prognosen der Institutionen“ ein' }),
-    el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(2026)) }), el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(2027)) }),
-    el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(2028)) }), el('td', { class: 'zahl', text: '' }), el('td', { text: '' }),
+    el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(ja)) }), el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(jb)) }),
+    el('td', { class: 'zahl', text: wert(prognoseDurchschnitt(jc)) }), el('td', { class: 'zahl', text: '' }), el('td', { text: '' }),
   ]);
   $('inflation-quellen').replaceChildren(el('thead', {}, kopf), el('tbody', {}, [...zeilen, schnitt]));
 
@@ -1097,7 +1104,8 @@ function zeigeInflation() {
     referenz: { wert: 2, text: 'EZB-Ziel 2 %' },
   });
   $('inflation-historie-quelle').replaceChildren('Quelle: ', verlinkt(INFLATION_HISTORIE_QUELLE.quelle, INFLATION_HISTORIE_QUELLE.link),
-    ` · Ø 10 Jahre: ${zahlText(historischerDurchschnitt())} %`);
+    ` · Ø 10 Jahre: ${zahlText(historischerDurchschnitt())} %`,
+    ...Object.entries(INFLATION_HISTORIE_HERKUNFT).map(([j, herkunft]) => ` · ${j}: ${herkunft}`));
 }
 
 // ---------------------------------------------------------------------

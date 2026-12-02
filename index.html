@@ -539,6 +539,32 @@
       <div data-reiter-inhalt="inflation" class="reiter-inhalt">
         <section class="kachel" id="inflation-aktuell"></section>
 
+        <section class="karte" id="live-karte">
+          <div class="live-kopf">
+            <h2>Automatische Aktualisierung</h2>
+            <label class="live-schalter"><input type="checkbox" id="live-aktiv"> automatisch aus dem Internet laden</label>
+          </div>
+          <p id="live-status" class="live-status"></p>
+          <ul id="live-liste" class="live-liste"></ul>
+          <div class="knopfreihe"><button type="button" id="live-jetzt">Jetzt aktualisieren</button></div>
+          <details class="erklaerung">
+            <summary>Was wird abgerufen – und was nicht?</summary>
+            <ul>
+              <li><strong>Automatisch:</strong> die neueste Inflationsrate für Deutschland (Eurostat, HVPI), die
+                EZB-Umfrage unter Profi-Prognostikern und die EZB-Verbraucherumfrage für Deutschland. Neue Werte
+                werden übernommen, sobald sie veröffentlicht sind – Inflationszahlen erscheinen einmal im Monat,
+                die Profi-Umfrage einmal im Quartal.</li>
+              <li><strong>Nicht automatisch:</strong> die Prognosen von EU-Kommission, Sachverständigenrat,
+                Bundesregierung, Gemeinschaftsdiagnose und Bundesbank. Sie erscheinen nur als Text bzw. PDF und
+                müssen von Hand nachgetragen werden.</li>
+              <li><strong>Deine Daten bleiben privat:</strong> Es werden nur feste Adressen von Eurostat und EZB
+                aufgerufen. Beträge, Buchungen oder Konten werden <em>nie</em> gesendet. Die Server sehen – wie
+                bei jeder Webseite – nur deine IP-Adresse.</li>
+              <li><strong>Ohne Internet:</strong> Die App rechnet mit den zuletzt geladenen bzw. eingebauten Werten weiter.</li>
+            </ul>
+          </details>
+        </section>
+
         <section class="karte">
           <h2>Mit welcher Inflation soll gerechnet werden?</h2>
           <p class="hinweis">
@@ -671,6 +697,7 @@
   </div>
 
   <script src="inflationsdaten.js"></script>
+  <script src="livedaten.js"></script>
   <script src="diagramme.js"></script>
   <script src="app.js"></script>
   <script src="erfassung.js"></script>

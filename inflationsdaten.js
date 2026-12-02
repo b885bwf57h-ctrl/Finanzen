@@ -2,7 +2,9 @@
 // Inflationsdaten mit Quellen – fest eingebaut, die App bleibt offline.
 //
 // DATENSTAND: 01.12.2026
-// Diese Werte veralten. Bitte regelmäßig prüfen und aktualisieren, v. a.:
+// Ein Teil der Werte wird automatisch aus dem Internet aktualisiert (siehe livedaten.js):
+//   aktuelle HVPI-Rate (Eurostat), EZB-Profi-Umfrage (SPF), EZB-Verbraucherumfrage (CES).
+// Die übrigen Werte veralten. Bitte regelmäßig prüfen und aktualisieren, v. a.:
 //   - Destatis: endgültige Inflationsrate November am 10.12.2026
 //   - Bundesbank: neue Deutschland-Prognose im Dezember 2026
 //   - EZB: neue Stabsprojektionen im Dezember 2026
@@ -20,6 +22,7 @@ const INFLATION_DATENSTAND = '2026-12-01';
 // Aktuellste gemessene Inflationsrate in Deutschland
 const INFLATION_AKTUELL = {
   wert: 2.6,
+  monat: '2026-11',
   zeitraum: 'November 2026 (vorläufig)',
   messgroesse: 'VPI Deutschland, ggü. Vorjahresmonat (HVPI: 2,7 %)',
   quelle: 'Statistisches Bundesamt (Destatis)',
@@ -32,6 +35,8 @@ const INFLATION_HISTORIE = {
   2016: 0.5, 2017: 1.5, 2018: 1.8, 2019: 1.4, 2020: 0.5,
   2021: 3.1, 2022: 6.9, 2023: 5.9, 2024: 2.2, 2025: 2.2,
 };
+// Jahre, die nachträglich aus Live-Daten ergänzt wurden: Jahr -> Beschreibung der Herkunft
+const INFLATION_HISTORIE_HERKUNFT = {};
 const INFLATION_HISTORIE_QUELLE = {
   quelle: 'Statistisches Bundesamt (Destatis), Jahresdurchschnitte',
   link: 'https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/01/PD26_019_611.html',
@@ -41,6 +46,7 @@ const INFLATION_HISTORIE_QUELLE = {
 // inDurchschnitt: fließt in den Durchschnitt der Institutionen ein (nur Deutschland-Prognosen).
 const INFLATION_QUELLEN = [
   {
+    id: 'eu',
     name: 'Europäische Kommission – Herbstprognose 2026',
     art: 'Prognose', messgroesse: 'HVPI Deutschland',
     jahre: { 2026: 2.9, 2027: 3.2, 2028: 2.0 },
@@ -48,6 +54,7 @@ const INFLATION_QUELLEN = [
     link: 'https://economy-finance.ec.europa.eu/economic-surveillance-eu-member-states/country-pages/germany/economic-forecast-germany_en',
   },
   {
+    id: 'svr',
     name: 'Sachverständigenrat – Jahresgutachten 2026/27',
     art: 'Prognose', messgroesse: 'VPI Deutschland',
     jahre: { 2026: 2.8, 2027: 3.3 },
@@ -55,6 +62,7 @@ const INFLATION_QUELLEN = [
     link: 'https://www.sachverstaendigenrat-wirtschaft.de/fileadmin/dateiablage/gutachten/jg202627/JG202627_Kurzfassung.pdf',
   },
   {
+    id: 'breg',
     name: 'Bundesregierung – Herbstprojektion 2026',
     art: 'Prognose', messgroesse: 'VPI Deutschland',
     jahre: { 2026: 2.7, 2027: 3.0 },
@@ -62,6 +70,7 @@ const INFLATION_QUELLEN = [
     link: 'https://gemeinschaftsdiagnose.de/wp-content/uploads/2026/10/GD26H_Herbstprojektion_2026_Befuerwortung-BReg.pdf',
   },
   {
+    id: 'gd',
     name: 'Gemeinschaftsdiagnose Herbst 2026 (DIW, ifo, IfW, IWH, RWI)',
     art: 'Prognose', messgroesse: 'VPI Deutschland',
     jahre: { 2026: 2.8, 2027: 3.2, 2028: 2.0 },
@@ -69,6 +78,7 @@ const INFLATION_QUELLEN = [
     link: 'https://gemeinschaftsdiagnose.de/wp-content/uploads/2026/09/GD26H_PM_de.pdf',
   },
   {
+    id: 'bbk',
     name: 'Deutsche Bundesbank – Deutschland-Prognose Juni 2026',
     art: 'Prognose', messgroesse: 'HVPI Deutschland',
     jahre: { 2026: 2.9, 2027: 2.7, 2028: 1.9 },
@@ -76,6 +86,7 @@ const INFLATION_QUELLEN = [
     link: 'https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-energiepreis-schock-bremst-konjunkturerholung-964728',
   },
   {
+    id: 'ezb',
     name: 'EZB-Stab – Projektionen September 2026',
     art: 'Prognose', messgroesse: 'HVPI Euroraum',
     jahre: { 2026: 3.0, 2027: 2.5, 2028: 2.1 },
@@ -83,6 +94,7 @@ const INFLATION_QUELLEN = [
     link: 'https://www.ecb.europa.eu/press/projections/html/ecb.projections202609_ecbstaff~8e340fc69d.de.html',
   },
   {
+    id: 'spf', runde: '2026-Q4',
     name: 'EZB – Umfrage unter Profi-Prognostikern (SPF), Q4 2026',
     art: 'Umfrage (Fachleute)', messgroesse: 'HVPI Euroraum',
     jahre: { 2026: 3.0, 2027: 2.6, 2028: 2.0 }, langfristig: 2.0, langfristigText: 'für 2031',
@@ -90,6 +102,7 @@ const INFLATION_QUELLEN = [
     link: 'https://www.ecb.europa.eu/stats/ecb_surveys/survey_of_professional_forecasters/html/ecb.spf2026q4.en.html',
   },
   {
+    id: 'bbk_haushalte',
     name: 'Bundesbank – Online-Panel Haushalte, Oktober 2026',
     art: 'Umfrage (Haushalte)', messgroesse: 'Erwartung für die nächsten 12 Monate, Deutschland',
     naechste12Monate: 3.5,
@@ -97,6 +110,7 @@ const INFLATION_QUELLEN = [
     link: 'https://www.bundesbank.de/de/statistiken/konjunktur-und-preise/bundesbank-online-panel-haushalte',
   },
   {
+    id: 'ces', monat: '2026-08', gebiet: 'Euroraum',
     name: 'EZB – Verbrauchererwartungen (CES), August 2026',
     art: 'Umfrage (Haushalte)', messgroesse: 'Median-Erwartung Euroraum: 12 Monate / 3 Jahre / 5 Jahre',
     naechste12Monate: 3.0, in3Jahren: 2.9, in5Jahren: 2.5,
@@ -163,8 +177,9 @@ function langfristigeErwartungen() {
   return werte;
 }
 
-// Jahre mit mindestens 2 Werten bekommen eigene Statistik, sonst gilt der langfristige Wert
-const STATISTIK_JAHRE = [2026, 2027, 2028, 2029, 2030].filter((j) => erwartungenFuerJahr(j).length >= 2);
+// Jahre mit mindestens 2 Werten bekommen eigene Statistik, sonst gilt der langfristige Wert.
+// Wird in baueSzenarien() neu bestimmt (ab dem laufenden Jahr, 5 Jahre weit).
+let STATISTIK_JAHRE = [];
 const rundeAufHundertstel = (x) => Math.round(x * 100) / 100;
 
 function statistikPfad(auswahl) {
@@ -173,16 +188,28 @@ function statistikPfad(auswahl) {
   return { jahre, danach: rundeAufHundertstel(auswahl(statistik(langfristigeErwartungen()))) };
 }
 
-const SPF = INFLATION_QUELLEN.find((q) => q.name.includes('SPF'));
-const HAUSHALTE_DE = INFLATION_QUELLEN.find((q) => q.name.includes('Online-Panel'));
-const HAUSHALTE_EZB = INFLATION_QUELLEN.find((q) => q.name.includes('CES'));
+const quelleMitId = (id) => INFLATION_QUELLEN.find((q) => q.id === id);
+
+// Jahre, für die mindestens eine Deutschland-Prognose vorliegt
+function prognoseJahre() {
+  const jahre = new Set();
+  for (const q of INFLATION_QUELLEN) if (q.inDurchschnitt && q.jahre) Object.keys(q.jahre).forEach((j) => jahre.add(Number(j)));
+  return [...jahre].sort((a, b) => a - b);
+}
 
 // ---------------------------------------------------------------------
 // Inflations-Szenarien („Erwartungsarten“), aus denen der Nutzer wählt.
 // jahre: feste Werte für bestimmte Kalenderjahre; danach gilt "danach".
 // ---------------------------------------------------------------------
 
-const INFLATIONS_SZENARIEN = [
+// Die Liste wird von baueSzenarien() gefüllt – und neu gefüllt, wenn Live-Daten eintreffen.
+const INFLATIONS_SZENARIEN = [];
+
+function erstelleSzenarien() {
+  const SPF = quelleMitId('spf');
+  const HAUSHALTE_DE = quelleMitId('bbk_haushalte');
+  const HAUSHALTE_EZB = quelleMitId('ces');
+  return [
   {
     id: 'verankert', gruppe: 'Zielwert',
     name: 'Verankert am EZB-Ziel',
@@ -195,7 +222,7 @@ const INFLATIONS_SZENARIEN = [
     name: 'Prognosen der Institutionen',
     kurz: 'Durchschnitt der Deutschland-Prognosen, danach 2,0 %',
     erklaerung: 'Mittelwert der aktuellen Prognosen von EU-Kommission, Sachverständigenrat, Bundesregierung, Gemeinschaftsdiagnose und Bundesbank für die nächsten Jahre. Danach wird angenommen, dass die Inflation zum langfristigen Erwartungswert der Fachleute (2,0 %) zurückkehrt.',
-    jahre: { 2026: prognoseDurchschnitt(2026), 2027: prognoseDurchschnitt(2027), 2028: prognoseDurchschnitt(2028) },
+    jahre: Object.fromEntries(prognoseJahre().map((j) => [j, prognoseDurchschnitt(j)])),
     danach: SPF.langfristig,
   },
   {
@@ -237,7 +264,7 @@ const INFLATIONS_SZENARIEN = [
     id: 'haushalte', gruppe: 'Umfragen',
     name: 'Erwartung der Haushalte (Umfrage)',
     kurz: 'was Verbraucher erwarten – meist höher',
-    erklaerung: 'Private Haushalte schätzen die Inflation erfahrungsgemäß höher ein als Fachleute – oft geprägt von Preisen beim Einkaufen und Tanken. Grundlage: Bundesbank-Haushaltspanel (nächste 12 Monate) und EZB-Verbraucherumfrage (3 und 5 Jahre). Eher vorsichtige (pessimistische) Annahme.',
+    erklaerung: `Private Haushalte schätzen die Inflation erfahrungsgemäß höher ein als Fachleute – oft geprägt von Preisen beim Einkaufen und Tanken. Grundlage: Bundesbank-Haushaltspanel (nächste 12 Monate) und EZB-Verbraucherumfrage (3 und 5 Jahre, ${HAUSHALTE_EZB.gebiet || 'Euroraum'}). Eher vorsichtige (pessimistische) Annahme.`,
     ersteJahre: [HAUSHALTE_DE.naechste12Monate, HAUSHALTE_EZB.in3Jahren, HAUSHALTE_EZB.in3Jahren],
     danach: HAUSHALTE_EZB.in5Jahren,
   },
@@ -252,7 +279,7 @@ const INFLATIONS_SZENARIEN = [
     id: 'rueckblick', gruppe: 'Einfache Annahmen',
     name: 'Durchschnitt der letzten 10 Jahre',
     kurz: `konstant ${String(historischerDurchschnitt()).replace('.', ',')} %`,
-    erklaerung: 'Mittelwert der tatsächlichen Inflation in Deutschland der letzten zehn Jahre (Destatis). Enthält die Phase sehr niedriger Inflation vor 2020 ebenso wie die hohen Werte 2022/2023.',
+    erklaerung: 'Mittelwert der tatsächlichen Inflation in Deutschland der letzten zehn Jahre (Destatis; neuere Jahre ggf. automatisch als HVPI von Eurostat ergänzt). Enthält die Phase sehr niedriger Inflation vor 2020 ebenso wie die hohen Werte 2022/2023.',
     jahre: {}, danach: historischerDurchschnitt(),
   },
   {
@@ -269,4 +296,14 @@ const INFLATIONS_SZENARIEN = [
     erklaerung: 'Lege selbst fest, mit welcher jährlichen Inflation gerechnet werden soll.',
     jahre: {}, danach: null, // wird durch die Einstellung des Nutzers ersetzt
   },
-];
+  ];
+}
+
+// Berechnet Statistik-Jahre und alle Szenarien (neu) aus den aktuellen Daten
+function baueSzenarien() {
+  const jahr = new Date().getFullYear();
+  STATISTIK_JAHRE = [0, 1, 2, 3, 4].map((i) => jahr + i).filter((j) => erwartungenFuerJahr(j).length >= 2);
+  INFLATIONS_SZENARIEN.splice(0, INFLATIONS_SZENARIEN.length, ...erstelleSzenarien());
+}
+
+baueSzenarien();
