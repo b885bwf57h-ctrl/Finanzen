@@ -70,6 +70,9 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `planlogik.js` – reine Rechenlogik Investmentplan (`erstellePlan`: Ausgangslage, Risikoprofil, Strategie, Taktik ±3 Pp.,
     Einzelwerte, Annahmen aus Live-Daten, Monte-Carlo `planPrognose`, Fahrplan, Hinweise)
   - `investmentplan.js` – Oberfläche Investmentplan (`aktualisierePlan`, `startePlan`)
+- Installierbare Web-App (PWA): `manifest.webmanifest`, `icons/` (180/192/512 px) und `sw.js` (Service Worker, „zuerst Netz“,
+  speichert nur die App-Dateien, nie Daten oder Abrufe). Registriert nur über https (nicht bei `file://`).
+  **Neue Skript-/CSS-Dateien auch in `APP_DATEIEN` in sw.js eintragen**, sonst fehlen sie offline.
 - Alle Skripte teilen sich den globalen Bereich; gestartet wird über `DOMContentLoaded`.
 - Navigation über die Adresse: `#/` = Hauptmenü, `#/finanzen/<reiter>`
   (`ueberblick`, `schnellstart`, `buchungen`, `posten`, `auswertung`, `daten`),
@@ -203,6 +206,9 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Im Finder `index.html` doppelklicken → öffnet sich im Standardbrowser.
 - Oder im Terminal: `open index.html` (im Projektordner).
 - Nach Code-Änderungen im Browser neu laden (Cmd + R).
+- Auf dem Handy: nur über eine https-Adresse (z. B. Cloudflare Pages oder GitHub Pages), dann in Safari „Zum Home-Bildschirm“.
+  Das GitHub-Repository ist **privat** – GitHub Pages ginge nur mit öffentlichem Repo oder GitHub Pro.
+  Daten liegen je Gerät (und auf dem iPhone getrennt zwischen Safari und Home-Bildschirm-App) – Abgleich über Sicherungsdatei.
 
 ## Datenschutz / GitHub
 - Private Finanzdaten (Sicherungen, CSV-Exporte der Bank, `.env` usw.) dürfen **nie**

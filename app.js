@@ -1425,6 +1425,11 @@ function starteApp() {
   if (erzeugeFaelligeBuchungen() > 0) speichere();
 
   zeigeAnsicht();
+
+  // Als installierbare Web-App: Offline-Speicher für die App-Dateien (nur über https, nicht als lokale Datei)
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch((fehler) => console.warn('Offline-Speicher nicht verfügbar:', fehler));
+  }
 }
 
 document.addEventListener('DOMContentLoaded', starteApp);
