@@ -42,6 +42,22 @@
   --achse: #c2c2c2;
   --hover-spalte: rgba(37, 125, 224, 0.07);
 
+  /* Titelbild & Kopfbereiche (in beiden Modi dunkel) */
+  --held-grund: #070b24;
+  --held-text: #ffffff;
+  --held-text-leise: rgba(222, 230, 255, 0.78);
+  --held-rand: rgba(255, 255, 255, 0.16);
+  --held-glas: rgba(255, 255, 255, 0.08);
+  --akzent-2: #4f46e5;
+  --leuchten-1: #3b82f6;
+  --leuchten-2: #6366f1;
+  --leuchten-3: #22d3ee;
+  /* Weicher Farbschimmer im Seitenhintergrund */
+  --glanz-1: rgba(37, 99, 235, 0.10);
+  --glanz-2: rgba(79, 70, 229, 0.08);
+  --glanz-3: rgba(8, 145, 178, 0.07);
+  --lichtkegel: rgba(37, 99, 235, 0.10);
+
   /* Form */
   --radius: 16px;
   --radius-klein: 10px;
@@ -75,6 +91,11 @@
     --gitter: #2b2f36;
     --achse: #474747;
     --hover-spalte: rgba(51, 140, 237, 0.12);
+    --akzent-2: #8b7bff;
+    --glanz-1: rgba(59, 130, 246, 0.13);
+    --glanz-2: rgba(99, 102, 241, 0.11);
+    --glanz-3: rgba(34, 211, 238, 0.07);
+    --lichtkegel: rgba(107, 155, 255, 0.14);
     --schatten-1: 0 1px 2px rgba(0, 0, 0, 0.4);
     --schatten-2: 0 12px 32px rgba(0, 0, 0, 0.5);
   }
@@ -112,7 +133,6 @@ a { color: var(--akzent); }
   margin: 0 auto;
   padding: 28px 20px 14px;
 }
-.kopf-menue { padding-top: 44px; padding-bottom: 20px; }
 .untertitel { margin: 0 0 2px; color: var(--text-leise); font-size: 0.88rem; }
 .zurueck {
   display: inline-flex; align-items: center; gap: 4px;
@@ -183,7 +203,6 @@ main {
 
 @media (max-width: 640px) {
   .kopf { padding: 20px 14px 10px; }
-  .kopf-menue { padding-top: 28px; }
   main { padding: 14px 14px 56px; gap: 14px; }
   .reiter-inhalt { gap: 14px; }
   .karte { padding: 16px; border-radius: 14px; }
@@ -719,3 +738,351 @@ input.ungueltig { border-color: var(--negativ); }
 .regler-wert { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--text); }
 .regler input[type="range"] { width: 100%; height: 24px; padding: 0; accent-color: var(--akzent); border: none; background: transparent; }
 .modell-ergebnis { margin-top: 12px; }
+
+/* =====================================================================
+   Gestaltung 2.0: Titelbild, Bildkacheln, Kopfbereiche, Animationen
+   Bilder: bilder/*.jpg (mit Higgsfield erzeugt). Alle Bewegungen sind
+   rein optisch und werden bei „Bewegung reduzieren“ abgeschaltet.
+   ===================================================================== */
+
+/* Weicher, langsam wandernder Farbschimmer hinter allen Seiten */
+body { position: relative; min-height: 100vh; overflow-x: clip; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38vmax 38vmax at 12% 8%, var(--glanz-1), transparent 70%),
+    radial-gradient(34vmax 34vmax at 88% 22%, var(--glanz-2), transparent 70%),
+    radial-gradient(40vmax 40vmax at 50% 105%, var(--glanz-3), transparent 70%);
+  animation: glanz-wandern 38s ease-in-out infinite alternate;
+}
+@keyframes glanz-wandern {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%  { transform: translate3d(3vmax, -2vmax, 0) rotate(6deg); }
+  100% { transform: translate3d(-3vmax, 2vmax, 0) rotate(-4deg); }
+}
+
+/* ---------- Titelbild im Hauptmenü ---------- */
+.held {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(320px, 46vh, 480px);
+  padding: 56px max(20px, calc((100% - var(--breite)) / 2 + 20px)) 44px;
+  background: var(--held-grund);
+  color: var(--held-text);
+  border-radius: 0 0 32px 32px;
+}
+.held-bild {
+  position: absolute;
+  inset: -4%;
+  z-index: -2;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: 70% center;
+  transform: translate3d(calc(var(--px) * -14px), calc(var(--py) * -10px), 0) scale(1.02);
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: held-zoom 26s ease-in-out infinite alternate;
+}
+@keyframes held-zoom {
+  from { scale: 1; }
+  to   { scale: 1.07; }
+}
+/* Abdunklung links (Lesbarkeit) + wandernde Lichtflecken */
+.held-licht {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--held-grund) 0%, color-mix(in srgb, var(--held-grund) 82%, transparent) 34%, transparent 72%),
+    linear-gradient(0deg, color-mix(in srgb, var(--held-grund) 70%, transparent), transparent 45%);
+}
+.held-licht::before,
+.held-licht::after {
+  content: "";
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.38;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.held-licht::before {
+  left: -14vmax; top: -22vmax;
+  background: radial-gradient(circle, var(--leuchten-2), transparent 65%);
+  animation: licht-a 18s ease-in-out infinite alternate;
+}
+.held-licht::after {
+  right: -10vmax; bottom: -30vmax;
+  background: radial-gradient(circle, var(--leuchten-3), transparent 65%);
+  animation: licht-b 22s ease-in-out infinite alternate;
+}
+@keyframes licht-a { to { transform: translate3d(18vmax, 10vmax, 0) scale(1.15); } }
+@keyframes licht-b { to { transform: translate3d(-20vmax, -8vmax, 0) scale(0.9); } }
+
+.held-inhalt { display: grid; gap: 14px; max-width: 620px; min-width: 0; }
+.held-inhalt > * { animation: aufsteigen 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.held-inhalt > :nth-child(2) { animation-delay: 0.08s; }
+.held-inhalt > :nth-child(3) { animation-delay: 0.16s; }
+.held-inhalt > :nth-child(4) { animation-delay: 0.24s; }
+.held .marke { gap: 12px; }
+.held .marke-logo {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: var(--held-glas);
+  border: 1px solid var(--held-rand);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 0 transparent, 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.held .untertitel { margin: 0; color: var(--held-text-leise); font-size: 0.9rem; font-weight: 500; }
+.held h1 {
+  font-size: clamp(2.2rem, 5.4vw, 3.6rem);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  background: linear-gradient(100deg, var(--held-text) 0%, var(--held-text) 40%, var(--leuchten-3) 50%, var(--held-text) 60%, var(--held-text) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aufsteigen 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.08s both, schimmer 7s ease-in-out 1.2s infinite;
+}
+@keyframes schimmer {
+  0%, 60% { background-position: 100% 0; }
+  100%    { background-position: -50% 0; }
+}
+.held-text { margin: 0; max-width: 34em; color: var(--held-text-leise); font-size: clamp(1rem, 1.6vw, 1.15rem); line-height: 1.55; }
+.held-schutz {
+  display: inline-flex; align-items: center; gap: 8px;
+  justify-self: start;
+  margin: 6px 0 0;
+  padding: 7px 14px;
+  border: 1px solid var(--held-rand);
+  border-radius: 999px;
+  background: var(--held-glas);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--held-text);
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+
+@keyframes aufsteigen {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes einblenden {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Menü-Raster rückt leicht ins Titelbild hinein */
+#ansicht-menue main { padding-top: 0; }
+#ansicht-menue .menue-raster { margin-top: -26px; position: relative; z-index: 1; }
+
+/* ---------- Bildkacheln im Hauptmenü ---------- */
+.menue-kachel {
+  --mx: 50%;
+  --my: 0%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 0 24px 22px;
+  border-radius: 22px;
+  animation: aufsteigen 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s, border-color 0.35s;
+}
+.menue-kachel:nth-child(1) { animation-delay: 0.10s; }
+.menue-kachel:nth-child(2) { animation-delay: 0.17s; }
+.menue-kachel:nth-child(3) { animation-delay: 0.24s; }
+.menue-kachel:nth-child(4) { animation-delay: 0.31s; }
+.menue-kachel:nth-child(5) { animation-delay: 0.38s; }
+.menue-kachel:nth-child(6) { animation-delay: 0.45s; }
+/* Lichtkegel, der dem Mauszeiger folgt (effekte.js setzt --mx/--my) */
+a.menue-kachel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(420px circle at var(--mx) var(--my), var(--lichtkegel), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+/* Leuchtender Verlaufsrand beim Darüberfahren */
+a.menue-kachel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, var(--leuchten-1), var(--leuchten-2), var(--leuchten-3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+a.menue-kachel:hover { transform: translateY(-6px); box-shadow: var(--schatten-2), 0 18px 50px -20px var(--leuchten-2); border-color: transparent; }
+a.menue-kachel:hover::before,
+a.menue-kachel:hover::after,
+a.menue-kachel:focus-visible::after { opacity: 1; }
+.menue-bild {
+  display: block;
+  position: relative;
+  margin: 0 -24px 0;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+  background: var(--held-grund);
+}
+.menue-bild img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 55%;
+  transform: scale(1.04);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.9s;
+  filter: saturate(1.05);
+}
+.menue-bild::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 68%, color-mix(in srgb, var(--karte) 70%, transparent));
+}
+a.menue-kachel:hover .menue-bild img { transform: scale(1.12) translateY(-2%); filter: saturate(1.25) brightness(1.08); }
+.menue-bild + .menue-symbol {
+  position: relative;
+  z-index: 1;
+  margin-top: -30px;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45), 0 0 0 4px var(--karte);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+a.menue-kachel:hover .menue-symbol { transform: translateY(-3px) rotate(-4deg); }
+.menue-kachel.gesperrt { padding-top: 24px; }
+.menue-oeffnen { display: inline-flex; align-items: center; gap: 6px; }
+a.menue-kachel:hover .menue-oeffnen { text-decoration: none; letter-spacing: 0.01em; }
+.menue-werte dd { font-variant-numeric: tabular-nums; }
+
+/* ---------- Kopfbereiche der Bereiche mit Bild ---------- */
+#ansicht-finanzen    { --kopf-bild: url("bilder/finanzstatus.jpg"); }
+#ansicht-sparen      { --kopf-bild: url("bilder/sparen.jpg"); }
+#ansicht-investieren { --kopf-bild: url("bilder/investieren.jpg"); }
+#ansicht-vwl         { --kopf-bild: url("bilder/volkswirtschaft.jpg"); }
+#ansicht-plan        { --kopf-bild: url("bilder/plan.jpg"); }
+.kopf-bild {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  max-width: none;
+  min-height: 168px;
+  padding: 34px max(20px, calc((100% - var(--breite)) / 2 + 20px)) 22px;
+  background: var(--held-grund);
+  color: var(--held-text);
+}
+.kopf-bild::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; right: 0;
+  width: min(62%, 720px);
+  z-index: -2;
+  background: var(--kopf-bild) center 58% / cover no-repeat;
+  animation: kopf-treiben 24s ease-in-out infinite alternate;
+}
+.kopf-bild::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--held-grund) 30%, color-mix(in srgb, var(--held-grund) 55%, transparent) 62%, transparent 100%);
+}
+@keyframes kopf-treiben {
+  from { transform: scale(1.02) translate3d(0, 0, 0); }
+  to   { transform: scale(1.1) translate3d(-2%, -2%, 0); }
+}
+.kopf-bild h1 { font-size: clamp(1.7rem, 3.6vw, 2.3rem); letter-spacing: -0.03em; animation: aufsteigen 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.kopf-bild .zurueck { color: var(--held-text-leise); transition: color 0.2s, transform 0.2s; }
+.kopf-bild .zurueck:hover { color: var(--held-text); transform: translateX(-3px); }
+.kopf-bild label { color: var(--held-text-leise); }
+.kopf-bild select { border-color: var(--held-rand); }
+.kopf-bild .filter {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--held-rand);
+  border-radius: 14px;
+  background: var(--held-glas);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: aufsteigen 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
+}
+
+/* ---------- Übergänge zwischen Bereichen und Reitern ---------- */
+.ansicht:not([hidden]) { animation: einblenden 0.35s ease both; }
+.reiter-inhalt:not([hidden]) { animation: aufsteigen 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reiter button { transition: background 0.25s, color 0.25s, box-shadow 0.25s; }
+.reiter button[aria-selected="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--akzent) 30%, transparent); }
+
+/* Karten tauchen beim Scrollen sanft auf (nur Browser, die das können) */
+@supports (animation-timeline: view()) {
+  main .karte {
+    animation: karte-auftauchen linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 28%;
+  }
+  @keyframes karte-auftauchen {
+    from { opacity: 0.2; transform: translate3d(0, 26px, 0) scale(0.985); }
+    to   { opacity: 1; transform: none; }
+  }
+}
+
+/* ---------- Knöpfe und Karten etwas edler ---------- */
+.knopf-primaer {
+  background: linear-gradient(135deg, var(--akzent), var(--akzent-2));
+  box-shadow: 0 6px 18px -8px var(--akzent);
+  transition: box-shadow 0.25s, transform 0.15s, filter 0.25s;
+}
+.knopf-primaer:hover { background: linear-gradient(135deg, var(--akzent), var(--akzent-2)); filter: brightness(1.08); box-shadow: 0 10px 26px -8px var(--akzent); }
+.karte { transition: box-shadow 0.3s, border-color 0.3s; }
+.kachel { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s; }
+.kachel:hover { transform: translateY(-2px); box-shadow: var(--schatten-2); }
+
+@media (max-width: 640px) {
+  .held { min-height: 440px; padding: 40px 16px 44px; border-radius: 0 0 24px 24px; }
+  .held-bild { object-position: 78% 30%; }
+  .held-licht { background: linear-gradient(0deg, var(--held-grund) 22%, color-mix(in srgb, var(--held-grund) 70%, transparent) 52%, transparent 80%); }
+  .kopf-bild { min-height: 130px; padding: 22px 14px 16px; }
+  .kopf-bild::before { width: 100%; opacity: 0.6; }
+  .kopf-bild .filter { width: 100%; }
+  .kopf-bild::after { background: linear-gradient(90deg, var(--held-grund) 10%, color-mix(in srgb, var(--held-grund) 40%, transparent)); }
+  #ansicht-menue .menue-raster { margin-top: -20px; }
+}
+
+/* Bewegung reduzieren: alles still, nichts verschwindet */
+@media (prefers-reduced-motion: reduce) {
+  body::before, .held-bild, .held-licht::before, .held-licht::after, .held h1, .held-inhalt > *,
+  .menue-kachel, .kopf-bild::before, .kopf-bild h1, .ansicht:not([hidden]), .reiter-inhalt:not([hidden]), main .karte {
+    animation: none !important;
+  }
+  .held-bild { transform: none; transition: none; }
+  .menue-kachel, .menue-bild img, .menue-symbol, .kachel { transition: none !important; }
+  a.menue-kachel:hover, a.menue-kachel:hover .menue-bild img, a.menue-kachel:hover .menue-symbol, .kachel:hover { transform: none; }
+}
+
+@media print {
+  body::before, .held-licht, .held-bild, .kopf-bild::before, .kopf-bild::after { display: none; }
+  .held, .kopf-bild { background: none; color: inherit; min-height: 0; }
+  .held h1 { color: inherit; background: none; }
+  main .karte { animation: none !important; opacity: 1 !important; transform: none !important; }
+}

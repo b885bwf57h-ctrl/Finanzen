@@ -52,6 +52,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
     (Mittelwert, Median, Standardabweichung je Jahr) und die 12 Szenarien (nach `gruppe` sortiert).
     Szenarien entstehen in `baueSzenarien()` und werden nach neuen Live-Daten neu berechnet.
   - `livedaten.js` – automatischer Abruf von Eurostat/EZB, Prüfung, Zwischenspeicher, Anzeige „Automatische Aktualisierung“
+  - `effekte.js` – rein optische Effekte (Lichtkegel auf Menü-Kacheln, Tiefenwirkung im Titelbild); aus bei
+    „Bewegung reduzieren“ und auf Touch-Geräten
   - `diagramme.js` – gemeinsame Diagrammfunktion `zeichneDiagramm` (Balken/Linien, Legende, Hover, Tastatur)
   - `app.js` – Kern: Speichern, Geld-Hilfen, Bilanz, Finanzstatus, Navigation, Start (`starteApp`)
   - `erfassung.js` – Schnelleingabe-Parser, Liste einfügen, Schnellstart, wiederkehrende Buchungen
@@ -90,6 +92,10 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   `--serie-1/2/3` (blau, orange, türkis – feste, farbenblind-sichere Reihenfolge), `--serie-neutral`,
   `--pos`/`--neg` (blau ↔ rot für positiv/negativ). Statusfarben (`--status-*`) nur zusammen mit Symbol.
   Raster immer mit `minmax(0, 1fr)` bzw. `minmax(min(100%, …), 1fr)`, damit nichts überläuft.
+- Design (seit 03.12.2026): Titelbild (`.held`) im Hauptmenü, Bildkacheln (`.menue-bild`), dunkle Kopfbereiche mit Bild
+  (`.kopf-bild`, Bild je Ansicht über `--kopf-bild`), Animationen nur per CSS (Einblenden, Ken-Burns, Schimmer, Karten
+  tauchen beim Scrollen auf via `animation-timeline: view()`). Alles in `@media (prefers-reduced-motion: reduce)` abgeschaltet.
+  Bilder in `bilder/` (JPEG, mit Higgsfield erzeugt, Modell Nano Banana 2; Gratis-Tarif: GPT Image gesperrt, Guthaben aufgebraucht).
 - Rechner: Inflationsannahme pro Berechnung wählbar (`rechner.inflation`, `mitSzenario()`), dazu ein
   Szenario-Vergleich mit allen Annahmen.
 

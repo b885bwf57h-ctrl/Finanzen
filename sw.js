@@ -8,13 +8,15 @@
 
 'use strict';
 
-const CACHE_NAME = 'finanzplaner-app-v1';
+const CACHE_NAME = 'finanzplaner-app-v2';
 const APP_DATEIEN = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './inflationsdaten.js', './livedaten.js', './diagramme.js', './app.js', './erfassung.js', './sparen.js',
+  './inflationsdaten.js', './livedaten.js', './diagramme.js', './effekte.js', './app.js', './erfassung.js', './sparen.js',
   './analyse.js', './marktdaten.js', './kursdiagramm.js', './investieren.js',
   './vwldaten.js', './vwlanalyse.js', './volkswirtschaft.js', './vwlmodelle.js', './planlogik.js', './investmentplan.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+  './bilder/hero.jpg', './bilder/finanzstatus.jpg', './bilder/sparen.jpg', './bilder/investieren.jpg',
+  './bilder/volkswirtschaft.jpg', './bilder/plan.jpg',
 ];
 
 self.addEventListener('install', (ereignis) => {

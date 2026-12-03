@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mein Finanzplaner</title>
   <meta name="description" content="Private Finanzplanung ohne Kontoverbindung – alle Daten bleiben auf dem Gerät.">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#070b24">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Finanzplaner">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -22,21 +22,29 @@
        HAUPTMENÜ
        ============================================================ -->
   <div id="ansicht-menue" class="ansicht">
-    <header class="kopf kopf-menue">
-      <div class="marke">
-        <span class="marke-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 19V11M10 19V6M16 19v-5M22 19H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        </span>
-        <div>
+    <header class="held">
+      <img class="held-bild" src="bilder/hero.jpg" alt="" width="2000" height="1116" decoding="async" fetchpriority="high">
+      <div class="held-licht" aria-hidden="true"></div>
+      <div class="held-inhalt">
+        <div class="marke">
+          <span class="marke-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 19V11M10 19V6M16 19v-5M22 19H2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </span>
           <p class="untertitel" id="menue-datum">Hauptmenü</p>
-          <h1>Mein Finanzplaner</h1>
         </div>
+        <h1>Mein Finanzplaner</h1>
+        <p class="held-text">Finanzstatus, Sparen, Investieren und die Wirtschaftslage – an einem Ort, verständlich erklärt.</p>
+        <p class="held-schutz">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          Privat: ohne Kontoverbindung, alle Daten bleiben auf diesem Gerät
+        </p>
       </div>
     </header>
 
     <main>
       <section class="menue-raster">
         <a href="#/finanzen/ueberblick" class="menue-kachel">
+          <span class="menue-bild" aria-hidden="true"><img src="bilder/finanzstatus.jpg" alt="" width="960" height="716" loading="lazy" decoding="async"></span>
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </span>
@@ -50,6 +58,7 @@
         </a>
 
         <a href="#/sparen/sparquote" class="menue-kachel">
+          <span class="menue-bild" aria-hidden="true"><img src="bilder/sparen.jpg" alt="" width="960" height="716" loading="lazy" decoding="async"></span>
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
@@ -63,6 +72,7 @@
         </a>
 
         <a href="#/investieren/watchlists" class="menue-kachel">
+          <span class="menue-bild" aria-hidden="true"><img src="bilder/investieren.jpg" alt="" width="960" height="716" loading="lazy" decoding="async"></span>
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 4v4M7 16v4M17 6v3M17 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="8" width="4" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="9" width="4" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </span>
@@ -76,6 +86,7 @@
         </a>
 
         <a href="#/vwl/ueberblick" class="menue-kachel">
+          <span class="menue-bild" aria-hidden="true"><img src="bilder/volkswirtschaft.jpg" alt="" width="960" height="716" loading="lazy" decoding="async"></span>
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
           </span>
@@ -89,6 +100,7 @@
         </a>
 
         <a href="#/plan/befragung" class="menue-kachel">
+          <span class="menue-bild" aria-hidden="true"><img src="bilder/plan.jpg" alt="" width="960" height="716" loading="lazy" decoding="async"></span>
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M9 4h6M9 4a2 2 0 0 0-2 2H5v15h14V6h-2a2 2 0 0 0-2-2M8 12l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
@@ -122,7 +134,7 @@
        FINANZSTATUS
        ============================================================ -->
   <div id="ansicht-finanzen" class="ansicht" hidden>
-    <header class="kopf">
+    <header class="kopf kopf-bild">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
         <h1>Finanzstatus</h1>
@@ -471,7 +483,7 @@
        SPAREN
        ============================================================ -->
   <div id="ansicht-sparen" class="ansicht" hidden>
-    <header class="kopf">
+    <header class="kopf kopf-bild">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
         <h1>Sparen</h1>
@@ -749,7 +761,7 @@
        INVESTIEREN  (reines Analysewerkzeug – keine Orders)
        ============================================================ -->
   <div id="ansicht-investieren" class="ansicht" hidden>
-    <header class="kopf">
+    <header class="kopf kopf-bild">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
         <h1>Investieren</h1>
@@ -1041,7 +1053,7 @@
        VOLKSWIRTSCHAFT  (öffentliche Daten von Eurostat und EZB)
        ============================================================ -->
   <div id="ansicht-vwl" class="ansicht" hidden>
-    <header class="kopf">
+    <header class="kopf kopf-bild">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
         <h1>Volkswirtschaft</h1>
@@ -1444,7 +1456,7 @@
        INVESTMENTPLAN
        ============================================================ -->
   <div id="ansicht-plan" class="ansicht" hidden>
-    <header class="kopf">
+    <header class="kopf kopf-bild">
       <div>
         <a href="#/" class="zurueck">← Hauptmenü</a>
         <h1>Investmentplan</h1>
@@ -1546,6 +1558,7 @@
   <script src="inflationsdaten.js"></script>
   <script src="livedaten.js"></script>
   <script src="diagramme.js"></script>
+  <script src="effekte.js"></script>
   <script src="app.js"></script>
   <script src="erfassung.js"></script>
   <script src="sparen.js"></script>
