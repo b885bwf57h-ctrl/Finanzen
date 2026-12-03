@@ -630,3 +630,40 @@ details.erklaerung ul, details.erklaerung ol { display: grid; gap: 6px; margin: 
 .aufzaehlung { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--text-leise); font-size: 0.9rem; }
 #fm-details summary { cursor: pointer; }
 #fm-details[open] summary { margin-bottom: 12px; }
+
+/* =====================================================================
+   Volkswirtschaft
+   ===================================================================== */
+.menue-kachel:nth-child(4) .menue-symbol { background: linear-gradient(135deg, #7c3aed, #2563eb); }
+#vwl-steuerleiste .kleiner { flex: 1 1 200px; text-align: right; }
+@media (max-width: 640px) { #vwl-steuerleiste .kleiner { text-align: left; } }
+.zusammenfassung { gap: 8px; font-size: 0.93rem; }
+.zusammenfassung li { color: var(--text); }
+.tabelle tr.klickbar { cursor: pointer; }
+.tabelle tr.klickbar:focus-visible td { outline: 2px solid var(--akzent); outline-offset: -2px; }
+
+/* Streudiagramm */
+.diagramm .achsentitel { fill: var(--text-leise); font-size: 11.5px; font-weight: 600; }
+.diagramm .quadrant-text { fill: var(--text-leise); font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; }
+.diagramm .regressionslinie { stroke: var(--text-leise); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.diagramm .linie.pfad { stroke-width: 1.4; opacity: 0.55; }
+.diagramm .punkt { stroke: var(--karte); stroke-width: 1.5; }
+.diagramm .punkt-alt { opacity: 0.6; }
+.diagramm .punkt-fokus { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.diagramm .punkt-text { fill: var(--text); font-size: 11.5px; font-weight: 650; paint-order: stroke; stroke: var(--karte); stroke-width: 3px; }
+.legende-schluessel.punkt { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Waagerechte Balken (Nulllinie in der Mitte) */
+.hbalken { display: grid; gap: 8px; }
+.hbalken-zeile { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(4.5rem, auto); align-items: center; gap: 12px; font-size: 0.88rem; }
+.hbalken-name { min-width: 0; overflow-wrap: anywhere; }
+.hbalken-spur { position: relative; height: 14px; background: var(--karte-2); border-radius: 4px; }
+.hbalken-spur.mit-mitte::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--achse); }
+.hbalken-balken { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.hbalken-balken.pos { background: var(--pos); }
+.hbalken-balken.neg { background: var(--neg); }
+.hbalken-wert { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .hbalken-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+  .hbalken-spur { grid-column: 1 / -1; grid-row: 2; }
+}

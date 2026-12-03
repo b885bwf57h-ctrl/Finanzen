@@ -54,13 +54,14 @@ const REITER = {
   finanzen: ['ueberblick', 'schnellstart', 'buchungen', 'posten', 'auswertung', 'daten'],
   sparen: ['sparquote', 'rechner', 'inflation', 'wissen'],
   investieren: ['watchlists', 'technisch', 'fundamental', 'vergleich', 'datenquellen', 'wissen'],
+  vwl: ['ueberblick', 'konjunktur', 'sektoren', 'geld', 'modelle', 'analyse', 'daten', 'wissen'],
 };
 
 const STANDARD_SPAREN = { zielQuote: 10, inflationsArt: 'prognosen', eigeneInflation: 2.0, rendite: 2.0, jahre: 10, zinsen: {} };
 
 function leereDaten() {
   return { posten: [], buchungen: [], wiederkehrend: [], sparen: { ...STANDARD_SPAREN, zinsen: {} }, sparprojekte: [],
-    watchlists: [], investieren: bereinigeInvestieren(null) };
+    watchlists: [], investieren: bereinigeInvestieren(null), vwl: bereinigeVwl(null) };
 }
 
 // ---------------------------------------------------------------------
@@ -257,6 +258,31 @@ function bereinigeInvestieren(roh) {
   return e;
 }
 
+// ---------------------------------------------------------------------
+// Volkswirtschaft: nur Einstellungen (die Wirtschaftsdaten selbst sind öffentlich und
+// liegen im eigenen Zwischenspeicher, siehe vwldaten.js)
+// ---------------------------------------------------------------------
+const VWL_LAENDER_CODES = ['DE', 'EA', 'FR', 'IT', 'ES', 'NL', 'AT'];
+const STANDARD_VWL = { land: 'DE', zeitraum: '10J', ziel: 'aktien', zuordnung: {}, taylor: { rStern: 0.5, gewichtInflation: 0.5, gewichtLuecke: 0.5 } };
+
+function bereinigeVwl(roh) {
+  const e = JSON.parse(JSON.stringify(STANDARD_VWL));
+  if (!roh || typeof roh !== 'object') return e;
+  if (VWL_LAENDER_CODES.includes(roh.land)) e.land = roh.land;
+  if (['2J', '5J', '10J', 'Max'].includes(roh.zeitraum)) e.zeitraum = roh.zeitraum;
+  if (typeof roh.ziel === 'string' && /^[a-z]+(:[A-Za-z0-9_-]{1,40})?$/.test(roh.ziel)) e.ziel = roh.ziel;
+  if (roh.zuordnung && typeof roh.zuordnung === 'object') {
+    for (const [id, z] of Object.entries(roh.zuordnung).slice(0, 500)) {
+      if (typeof id !== 'string' || id.length > 40 || !z || typeof z !== 'object') continue;
+      e.zuordnung[id] = { branche: /^[a-z]{1,20}$/.test(z.branche) ? z.branche : '', land: VWL_LAENDER_CODES.includes(z.land) ? z.land : '' };
+    }
+  }
+  if (roh.taylor && typeof roh.taylor === 'object') {
+    for (const k of Object.keys(e.taylor)) if (Number.isFinite(roh.taylor[k]) && roh.taylor[k] >= -5 && roh.taylor[k] <= 10) e.taylor[k] = roh.taylor[k];
+  }
+  return e;
+}
+
 // Prüft und repariert Daten (aus dem Speicher oder einer Sicherungsdatei).
 // Versteht Version 1 (nur eine Liste von Buchungen) und Version 2.
 function bereinige(roh) {
@@ -276,7 +302,8 @@ function bereinige(roh) {
     .filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && typeof p.name === 'string'
       && ['sparplan', 'anschaffung', 'bausparen'].includes(p.art));
   return { posten, buchungen, wiederkehrend, sparen: bereinigeSparen(quelle.sparen), sparprojekte,
-    watchlists: bereinigeWatchlists(quelle.watchlists), investieren: bereinigeInvestieren(quelle.investieren) };
+    watchlists: bereinigeWatchlists(quelle.watchlists), investieren: bereinigeInvestieren(quelle.investieren),
+    vwl: bereinigeVwl(quelle.vwl) };
 }
 
 function ladeDaten() {
@@ -615,6 +642,7 @@ function zeigeMenue() {
   $('menue-inflation').className = veraltet ? 'warntext' : '';
   $('menue-inflation').title = veraltet || '';
   zeigeMenueInvestieren();   // investieren.js
+  zeigeMenueVwl();           // volkswirtschaft.js
 }
 
 // ---------------------------------------------------------------------
@@ -1254,10 +1282,11 @@ function aktualisiere() {
   zeigeWiederkehrende();   // erfassung.js
   aktualisiereSparen();    // sparen.js
   aktualisiereInvestieren();   // investieren.js (zeichnet nur, wenn der Bereich offen ist)
+  aktualisiereVwl();           // volkswirtschaft.js (zeichnet nur, wenn der Bereich offen ist)
 }
 
-const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen', investieren: 'ansicht-investieren' };
-const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen', investieren: 'Investieren' };
+const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen', investieren: 'ansicht-investieren', vwl: 'ansicht-vwl' };
+const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen', investieren: 'Investieren', vwl: 'Volkswirtschaft' };
 
 // Adresse (#/, #/finanzen/<reiter> oder #/sparen/<reiter>) entscheidet, was angezeigt wird.
 // So funktioniert auch der Zurück-Knopf des Browsers.
@@ -1317,6 +1346,7 @@ function starteApp() {
   starteSparen();     // sparen.js
   starteLivedaten();  // livedaten.js – holt neue Inflationsdaten im Hintergrund
   starteInvestieren(); // investieren.js
+  starteVwl();         // volkswirtschaft.js – holt Wirtschaftsdaten im Hintergrund
 
   // Fällige wiederkehrende Buchungen seit dem letzten Öffnen eintragen
   if (erzeugeFaelligeBuchungen() > 0) speichere();

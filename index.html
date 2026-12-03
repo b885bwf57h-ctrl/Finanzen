@@ -65,6 +65,19 @@
           <span class="menue-oeffnen">Öffnen →</span>
         </a>
 
+        <a href="#/vwl/ueberblick" class="menue-kachel">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </span>
+          <h2>Volkswirtschaft</h2>
+          <p class="hinweis">Konjunktur, Sektoren, Zinsen und Modelle mit aktuellen Daten von Eurostat und EZB – dazu Markt- und Unternehmensanalysen.</p>
+          <dl class="menue-werte">
+            <div><dt id="menue-vwl-bip-titel">Wachstum</dt><dd id="menue-vwl-bip">–</dd></div>
+            <div><dt>Konjunkturphase</dt><dd id="menue-vwl-phase">–</dd></div>
+          </dl>
+          <span class="menue-oeffnen">Öffnen →</span>
+        </a>
+
         <div class="menue-kachel gesperrt" aria-disabled="true">
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1001,6 +1014,353 @@
     </main>
   </div>
 
+  <!-- ============================================================
+       VOLKSWIRTSCHAFT  (öffentliche Daten von Eurostat und EZB)
+       ============================================================ -->
+  <div id="ansicht-vwl" class="ansicht" hidden>
+    <header class="kopf">
+      <div>
+        <a href="#/" class="zurueck">← Hauptmenü</a>
+        <h1>Volkswirtschaft</h1>
+      </div>
+    </header>
+
+    <nav class="reiter" aria-label="Bereiche der Volkswirtschaft">
+      <button type="button" data-reiter="ueberblick">Überblick</button>
+      <button type="button" data-reiter="konjunktur">Konjunktur</button>
+      <button type="button" data-reiter="sektoren">Sektoren</button>
+      <button type="button" data-reiter="geld">Geld &amp; Zinsen</button>
+      <button type="button" data-reiter="modelle">Modelle</button>
+      <button type="button" data-reiter="analyse">Markt- &amp; Unternehmensanalyse</button>
+      <button type="button" data-reiter="daten">Daten</button>
+      <button type="button" data-reiter="wissen">Wissen</button>
+    </nav>
+
+    <main>
+      <section class="karte steuerleiste" id="vwl-steuerleiste">
+        <label>Land bzw. Wirtschaftsraum <select id="vwl-land"></select></label>
+        <div id="vwl-zeitraum-feld">
+          <div class="segment" id="vwl-zeitraum" role="group" aria-label="Zeitraum der Diagramme">
+            <button type="button" data-zeitraum="2J">2 J</button><button type="button" data-zeitraum="5J">5 J</button><button type="button" data-zeitraum="10J">10 J</button><button type="button" data-zeitraum="Max">Max</button>
+          </div>
+        </div>
+        <span class="kleiner" id="vwl-status-kurz" role="status" aria-live="polite"></span>
+      </section>
+      <div class="tipp tipp-hinweis" id="vwl-leer" hidden></div>
+
+      <!-- ===== Reiter: Überblick ===== -->
+      <div data-reiter-inhalt="ueberblick" class="reiter-inhalt">
+        <div class="kacheln" id="vwl-kacheln"></div>
+        <section class="karte">
+          <h2 id="vwl-ueberblick-titel">Wo steht die Wirtschaft?</h2>
+          <div id="vwl-phase" class="reiter-inhalt"></div>
+        </section>
+        <section class="karte">
+          <h2>Konjunkturindikatoren</h2>
+          <p class="hinweis"><strong>Frühindikatoren</strong> laufen der Wirtschaft voraus (Stimmung, Zinskurve, Börse), <strong>Gegenwartsindikatoren</strong> zeigen die aktuelle Lage (Produktion, BIP), <strong>Spätindikatoren</strong> reagieren erst mit Verzögerung (Arbeitsmarkt, Inflation, Schulden). Die Tendenz zeigt, ob sich der Wert zuletzt in die günstige (blau) oder ungünstige (rot) Richtung bewegt hat.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-indikatoren"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Ländervergleich</h2>
+          <p class="hinweis">Zeile anklicken, um das Land auszuwählen. Misery-Index = Arbeitslosenquote + Inflation (je niedriger, desto besser). Haushaltssaldo und Leistungsbilanz in % des BIP, Schnitt der letzten vier Quartale.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-laender"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Konjunktur ===== -->
+      <div data-reiter-inhalt="konjunktur" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Wirtschaftswachstum (BIP)</h2>
+          <p class="hinweis">Reales Bruttoinlandsprodukt, also bereinigt um Preissteigerungen, saison- und kalenderbereinigt. Zwei Quartale in Folge mit Minus gelten als „technische Rezession“.</p>
+          <div id="vwl-d-bip"></div>
+        </section>
+        <section class="karte">
+          <h2>Wofür wird produziert? Die Verwendung des BIP</h2>
+          <p class="hinweis">BIP = Konsum der Haushalte + Konsum des Staates + Investitionen + Exporte − Importe. Gezeigt wird jeweils die reale Veränderung zum Vorjahresquartal.</p>
+          <div class="zweispaltig"><div id="vwl-d-verwendung"></div><div id="vwl-d-aussenhandel"></div></div>
+        </section>
+        <section class="karte">
+          <h2>Arbeitsmarkt</h2>
+          <p class="hinweis">Arbeitslosenquote nach der Definition der Internationalen Arbeitsorganisation (ILO), saisonbereinigt. Sie ist niedriger als die Quote der Bundesagentur für Arbeit, weil sie anders zählt – dafür ist sie zwischen Ländern vergleichbar.</p>
+          <div id="vwl-d-alq"></div>
+        </section>
+        <section class="karte">
+          <h2>Inflation und ihre Bestandteile</h2>
+          <p class="hinweis">Harmonisierter Verbraucherpreisindex (HVPI), Veränderung zum Vorjahresmonat. Die <strong>Kerninflation</strong> lässt die stark schwankenden Preise für Energie und Lebensmittel weg und zeigt den hartnäckigen Preisauftrieb.</p>
+          <div id="vwl-d-inflation"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-inflation-tabelle"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Preiskette: Erzeuger- und Verbraucherpreise</h2>
+          <p class="hinweis">Steigen die Preise ab Fabrik, kommen sie oft einige Monate später bei den Verbrauchern an. Die Erzeugerpreise schwanken stärker, weil Energie einen größeren Anteil hat.</p>
+          <div id="vwl-d-preiskette"></div>
+        </section>
+        <section class="karte">
+          <h2>Wirtschaftsstimmung (ESI)</h2>
+          <p class="hinweis">Der Economic Sentiment Indicator der EU-Kommission fasst monatliche Umfragen unter Unternehmen und Verbrauchern zusammen. 100 ist der langjährige Durchschnitt.</p>
+          <div id="vwl-d-esi"></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Sektoren ===== -->
+      <div data-reiter-inhalt="sektoren" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Wachstum der Wirtschaftsbereiche</h2>
+          <p class="hinweis" id="vwl-bws-stand"></p>
+          <div id="vwl-d-bws"></div>
+        </section>
+        <section class="karte">
+          <h2>Verlauf: Wachstum je Bereich und Quartal</h2>
+          <p class="hinweis">Reale Veränderung zum Vorjahresquartal. Blau = Wachstum, Rot = Rückgang; je kräftiger die Farbe, desto stärker.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-heatmap"></table></div>
+        </section>
+        <div class="zweispaltig">
+          <section class="karte">
+            <h2>Wirtschaftsstruktur</h2>
+            <p class="hinweis">Anteil der Bereiche an der gesamten Wertschöpfung (zu aktuellen Preisen, letzte vier Quartale).</p>
+            <div id="vwl-d-struktur"></div>
+          </section>
+          <section class="karte">
+            <h2>Produktion: Industrie, Bau, Einzelhandel</h2>
+            <p class="hinweis">Monatliche Produktion bzw. realer Absatz, Veränderung zum Vorjahresmonat.</p>
+            <div id="vwl-d-produktion"></div>
+          </section>
+        </div>
+        <section class="karte">
+          <h2>Stimmung nach Sektoren</h2>
+          <p class="hinweis">Salden aus den Umfragen der EU-Kommission: Anteil positiver minus Anteil negativer Antworten. Wichtig ist vor allem die Richtung.</p>
+          <div id="vwl-d-vertrauen"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-vertrauen-tabelle"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Institutionelle Sektoren: Haushalte, Unternehmen, Staat, Ausland</h2>
+          <p class="hinweis">Die Volkswirtschaftliche Gesamtrechnung teilt die Wirtschaft in Sektoren ein: Wer spart, wer investiert, wer verschuldet sich?</p>
+          <div class="kacheln" id="vwl-sektor-kacheln"></div>
+        </section>
+        <section class="karte">
+          <h2>Sektorsalden (Saldenmechanik)</h2>
+          <p class="hinweis">Die Finanzierungssalden aller Sektoren ergeben zusammen null: Wenn ein Sektor mehr ausgibt als er einnimmt (Defizit), muss ein anderer mehr einnehmen als er ausgibt. Vereinfachte Rechnung: Ausland = − Leistungsbilanz, Privat = Leistungsbilanz − Staatssaldo; jeweils Schnitt über vier Quartale.</p>
+          <div id="vwl-d-salden"></div>
+        </section>
+        <section class="karte">
+          <h2>Haushalte und Unternehmen</h2>
+          <p class="hinweis"><strong>Sparquote:</strong> Anteil des verfügbaren Einkommens, den Haushalte sparen. <strong>Gewinnquote:</strong> Anteil der Bruttogewinne an der Wertschöpfung der Unternehmen. <strong>Investitionsquote:</strong> Investitionen der Unternehmen im Verhältnis zu ihrer Wertschöpfung.</p>
+          <div id="vwl-d-hhu"></div>
+        </section>
+        <div class="zweispaltig">
+          <section class="karte"><h2>Staatsschulden</h2><div id="vwl-d-schulden"></div></section>
+          <section class="karte"><h2>Staatshaushalt (Finanzierungssaldo)</h2><div id="vwl-d-defizit"></div></section>
+        </div>
+      </div>
+
+      <!-- ===== Reiter: Geld & Zinsen ===== -->
+      <div data-reiter-inhalt="geld" class="reiter-inhalt">
+        <div class="kacheln" id="vwl-geld-kacheln"></div>
+        <section class="karte">
+          <h2>Leitzins, Kapitalmarktzins und Inflation</h2>
+          <p class="hinweis">Der <strong>Einlagesatz</strong> ist seit 2023 der wichtigste Leitzins der EZB. Die <strong>Rendite</strong> zehnjähriger Staatsanleihen bildet sich am Markt und zeigt die langfristigen Zinserwartungen.</p>
+          <div id="vwl-d-zinsen"></div>
+        </section>
+        <section class="karte">
+          <h2>Zinsstrukturkurve</h2>
+          <p class="hinweis">Zinsen für Staatsanleihen bester Bonität (AAA) im Euroraum nach Laufzeit – heute und vor einem Jahr.</p>
+          <div id="vwl-d-kurve"></div>
+          <p class="kleingedrucktes" id="vwl-kurve-text"></p>
+        </section>
+        <section class="karte">
+          <h2>Zinsabstand lang minus kurz</h2>
+          <p class="hinweis">Rendite zehnjähriger Bundesanleihen minus Dreimonatszins (Euribor). Fällt der Abstand unter null (inverse Zinskurve), folgte in der Vergangenheit oft eine Rezession.</p>
+          <div id="vwl-d-spread"></div>
+        </section>
+        <section class="karte">
+          <h2>Renditen der Staatsanleihen im Vergleich</h2>
+          <p class="hinweis">Der Abstand zu Deutschland (in Basispunkten, 100 Bp. = 1 Prozentpunkt) zeigt, welchen Risikoaufschlag Anleger von einem Staat verlangen.</p>
+          <div id="vwl-d-renditen"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-renditen-tabelle"></table></div>
+        </section>
+        <div class="zweispaltig">
+          <section class="karte">
+            <h2>Geldmenge M3 und Kredite</h2>
+            <p class="hinweis">M3 umfasst Bargeld, Giro-, Tages- und kurzfristige Spareinlagen. Kredite: an Unternehmen und Haushalte im Euroraum.</p>
+            <div id="vwl-d-geldmenge"></div>
+          </section>
+          <section class="karte">
+            <h2>Bauzinsen</h2>
+            <p class="hinweis">Effektiver Jahreszins neuer Wohnungsbaukredite an private Haushalte.</p>
+            <div id="vwl-d-bauzinsen"></div>
+          </section>
+        </div>
+        <section class="karte">
+          <h2>Wechselkurse des Euro</h2>
+          <p class="hinweis">Monatsdurchschnitt der EZB-Referenzkurse. Steigt der Kurs, ist der Euro mehr wert (aufgewertet): Importe werden billiger, Exporte teurer.</p>
+          <div id="vwl-d-wechselkurs"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-wechselkurs-tabelle"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Aktienmärkte</h2>
+          <p class="hinweis">Monatsdurchschnitte der Indizes (Kursindizes ohne Dividenden), am Beginn des gewählten Zeitraums auf 100 gesetzt. Der S&amp;P 500 ist in US-Dollar gerechnet.</p>
+          <div id="vwl-d-aktien"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-aktien-tabelle"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Modelle ===== -->
+      <div data-reiter-inhalt="modelle" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Konjunkturuhr</h2>
+          <p class="hinweis">Nach dem Vorbild der ifo-Konjunkturuhr: waagerecht die Lage (Stimmung über oder unter dem Durchschnitt), senkrecht die Richtung (Veränderung in drei Monaten). Die Linie verbindet die Monate der Reihe nach.</p>
+          <div id="vwl-d-uhr"></div>
+          <p class="kleingedrucktes" id="vwl-uhr-text"></p>
+        </section>
+        <section class="karte">
+          <h2>Phillips-Kurve</h2>
+          <p class="hinweis">A. W. Phillips (1958) fand: Bei niedriger Arbeitslosigkeit steigen Löhne und Preise schneller. Heute ist der Zusammenhang schwächer, weil Notenbanken die Inflationserwartungen verankern – und Angebotsschocks (z. B. Energiepreise) die Punkte verschieben.</p>
+          <div id="vwl-d-phillips"></div>
+          <p class="kleingedrucktes" id="vwl-phillips-text"></p>
+        </section>
+        <section class="karte">
+          <h2>Okunsches Gesetz</h2>
+          <p class="hinweis">Arthur Okun (1962): Wächst die Wirtschaft schneller als ihr Trend, sinkt die Arbeitslosigkeit – und umgekehrt.</p>
+          <label class="haken-feld"><input type="checkbox" id="vwl-okun-corona"> Corona-Jahre 2020 und 2021 ausblenden (Ausreißer)</label>
+          <div id="vwl-d-okun"></div>
+          <p class="kleingedrucktes" id="vwl-okun-text"></p>
+        </section>
+        <section class="karte">
+          <h2>Produktionslücke (Hodrick-Prescott-Filter)</h2>
+          <p class="hinweis">Wie weit liegt das BIP über (positiv) oder unter (negativ) seinem Trend? Der Trend wird mit dem HP-Filter (λ = 1600) geschätzt. Am aktuellen Rand ist die Schätzung unsicher, weil künftige Werte fehlen.</p>
+          <div id="vwl-d-luecke"></div>
+        </section>
+        <section class="karte">
+          <h2>Taylor-Regel: Wo „sollte“ der Leitzins liegen?</h2>
+          <p class="hinweis">John B. Taylor (1993): Leitzins = neutraler Realzins + Inflation + a × (Inflation − Ziel) + b × Produktionslücke. Berechnet für den Euroraum, weil die EZB für alle Euroländer entscheidet. Die Gewichte kannst du verändern.</p>
+          <div class="formular kompakt">
+            <label>Neutraler Realzins r* (%) <input type="text" id="vwl-taylor-rstern" inputmode="decimal"></label>
+            <label>Gewicht Inflationslücke a <input type="text" id="vwl-taylor-a" inputmode="decimal"></label>
+            <label>Gewicht Produktionslücke b <input type="text" id="vwl-taylor-b" inputmode="decimal"></label>
+          </div>
+          <div id="vwl-d-taylor"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-taylor-tabelle"></table></div>
+          <p class="kleingedrucktes" id="vwl-taylor-text"></p>
+        </section>
+        <section class="karte">
+          <h2>Misery-Index</h2>
+          <p class="hinweis">Arthur Okun schlug vor, Arbeitslosenquote und Inflation einfach zu addieren – als grobes Maß für die wirtschaftliche „Not“ der Bevölkerung.</p>
+          <div id="vwl-d-misery"></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Markt- & Unternehmensanalyse ===== -->
+      <div data-reiter-inhalt="analyse" class="reiter-inhalt">
+        <p class="analyse-hinweis">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          Zusammenfassung nach festen Faustregeln aus öffentlichen Daten. Keine Anlageberatung, keine Vorhersage.
+        </p>
+        <section class="karte">
+          <h2>Was möchtest du analysieren?</h2>
+          <div class="formular">
+            <label class="breit">Anlageklasse, Branche, Land oder Wert aus deinen Watchlists <select id="vwl-ziel"></select></label>
+          </div>
+          <p class="kleingedrucktes" id="vwl-land-hinweis">Anlageklassen und Branchen werden für das oben gewählte Land bewertet.</p>
+          <div id="vwl-zuordnung" hidden>
+            <div class="formular" style="margin-top:14px">
+              <label>Branche bzw. Anlageklasse des Werts <select id="vwl-zuordnung-branche"></select></label>
+              <label>Wichtigster Markt <select id="vwl-zuordnung-land"></select></label>
+            </div>
+            <p class="kleingedrucktes" id="vwl-zuordnung-hinweis"></p>
+          </div>
+        </section>
+        <div id="vwl-analyse" class="reiter-inhalt"></div>
+        <section class="karte">
+          <h2 id="vwl-markt-titel">Marktanalyse auf einen Blick</h2>
+          <p class="hinweis">Alle Anlageklassen und Branchen mit denselben Regeln bewertet. Zeile anklicken, um die Einzelheiten zu sehen.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-markt-tabelle"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Daten ===== -->
+      <div data-reiter-inhalt="daten" class="reiter-inhalt">
+        <section class="karte">
+          <div class="live-kopf">
+            <h2>Automatische Aktualisierung</h2>
+            <label class="live-schalter"><input type="checkbox" id="vwl-aktiv"> automatisch aus dem Internet laden</label>
+          </div>
+          <p id="vwl-status" class="live-status"></p>
+          <div class="knopfreihe"><button type="button" id="vwl-jetzt">Jetzt aktualisieren</button></div>
+          <details class="erklaerung">
+            <summary>Was wird abgerufen – und was nicht?</summary>
+            <ul>
+              <li><strong>Automatisch:</strong> öffentliche Statistiken von Eurostat (Statistikamt der EU) und der Europäischen Zentralbank. Die App fragt höchstens einmal pro Stunde nach – neue Werte erscheinen je nach Statistik täglich, monatlich oder vierteljährlich.</li>
+              <li><strong>Deine Daten bleiben privat:</strong> Es werden nur feste Adressen von Eurostat und EZB aufgerufen. Beträge, Buchungen, Konten oder Watchlists werden <em>nie</em> gesendet. Die Server sehen – wie bei jeder Webseite – nur deine IP-Adresse.</li>
+              <li><strong>Ohne Internet:</strong> Die zuletzt geladenen Werte bleiben gespeichert und werden weiter angezeigt.</li>
+              <li><strong>Nicht enthalten:</strong> Daten der USA und anderer Länder außerhalb Europas (die US-Statistikschnittstellen erlauben keinen Abruf direkt aus dem Browser bzw. verlangen eine Anmeldung), ifo-Index und ZEW (nicht frei als Daten verfügbar), Bewertungen von Aktienindizes (KGV).</li>
+            </ul>
+          </details>
+        </section>
+        <section class="karte">
+          <h2>Datenquellen und Stand</h2>
+          <p class="hinweis">Ein Klick auf den Anbieter öffnet die Originaldaten. Die Zahlen werden von den Statistikämtern manchmal nachträglich korrigiert (revidiert) – deshalb werden immer die vollständigen Reihen neu geladen.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-quellen"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Wissen ===== -->
+      <div data-reiter-inhalt="wissen" class="reiter-inhalt">
+        <section class="karte wissen">
+          <h2>Volkswirtschaft verstehen – einfach erklärt</h2>
+          <details open>
+            <summary>Bruttoinlandsprodukt (BIP): nominal und real</summary>
+            <p>Das BIP ist der Wert aller Waren und Dienstleistungen, die in einem Land in einem Zeitraum hergestellt werden. <strong>Nominal</strong> = zu aktuellen Preisen, <strong>real</strong> = um Preissteigerungen bereinigt. Nur das reale Wachstum zeigt, ob tatsächlich mehr produziert wurde. Es lässt sich von drei Seiten berechnen: Entstehung (Wirtschaftsbereiche), Verwendung (Konsum, Investitionen, Staat, Außenbeitrag) und Verteilung (Löhne, Gewinne).</p>
+          </details>
+          <details>
+            <summary>Konjunkturzyklus und Konjunkturindikatoren</summary>
+            <p>Die Wirtschaft schwankt um ihren langfristigen Wachstumstrend: Aufschwung → Boom (Hochkonjunktur) → Abschwung → Tiefphase (Rezession). <strong>Frühindikatoren</strong> wie Stimmungsumfragen, Auftragseingänge, Zinsstrukturkurve und Börse drehen vorher, <strong>Gegenwartsindikatoren</strong> wie Produktion und BIP zeigen die Lage, <strong>Spätindikatoren</strong> wie Arbeitslosigkeit und Inflation folgen mit Verzögerung.</p>
+          </details>
+          <details>
+            <summary>Sektoren: zwei Bedeutungen</summary>
+            <p><strong>Wirtschaftsbereiche</strong> (Branchen) gliedern nach dem, was produziert wird: Landwirtschaft (primärer Sektor), Industrie und Bau (sekundärer Sektor), Dienstleistungen (tertiärer Sektor). <strong>Institutionelle Sektoren</strong> gliedern nach dem, wer wirtschaftet: private Haushalte, Unternehmen, Staat und Ausland. Im Wirtschaftskreislauf fließen zwischen ihnen Güter und Geld.</p>
+          </details>
+          <details>
+            <summary>Saldenmechanik: Warum nicht alle gleichzeitig sparen können</summary>
+            <p>Jede Ausgabe ist zugleich eine Einnahme eines anderen. Deshalb ergeben die Finanzierungssalden aller Sektoren zusammen null: Spart der private Sektor (Überschuss), müssen Staat oder Ausland sich in gleicher Höhe verschulden. Deutschlands Exportüberschuss bedeutet zum Beispiel, dass sich das Ausland gegenüber Deutschland verschuldet. Die Idee geht auf Wolfgang Stützel und Wynne Godley zurück.</p>
+          </details>
+          <details>
+            <summary>Inflation, HVPI und Kerninflation</summary>
+            <p>Inflation ist der Anstieg des allgemeinen Preisniveaus. Der <strong>HVPI</strong> (Harmonisierter Verbraucherpreisindex) wird in allen EU-Ländern gleich berechnet und ist die Messgröße der EZB. Ihr Ziel: 2 % auf mittlere Sicht. Die <strong>Kerninflation</strong> ohne Energie und Lebensmittel zeigt den zugrunde liegenden Trend. <strong>Erzeugerpreise</strong> sind die Preise ab Fabrik – sie laufen den Verbraucherpreisen oft voraus.</p>
+          </details>
+          <details>
+            <summary>Leitzinsen und geldpolitische Transmission</summary>
+            <p>Die EZB steuert mit ihren Leitzinsen, zu welchen Kosten sich Banken Geld beschaffen bzw. anlegen. Der <strong>Einlagesatz</strong> ist der Zins für Guthaben der Banken bei der EZB, der <strong>Hauptrefinanzierungssatz</strong> der Zins für Kredite. Über Geldmarktzinsen (Euribor), Kredit- und Sparzinsen wirken Zinsänderungen auf Investitionen, Konsum, Wechselkurs und schließlich die Inflation – mit einer Verzögerung von oft ein bis zwei Jahren.</p>
+          </details>
+          <details>
+            <summary>Zinsstrukturkurve und Realzins (Fisher-Gleichung)</summary>
+            <p>Die <strong>Zinsstrukturkurve</strong> zeigt den Zins je Laufzeit. Normal steigt sie, weil Anleger für längere Bindung einen Aufschlag verlangen (Laufzeitprämie). Ist sie <strong>invers</strong>, erwarten die Märkte sinkende Zinsen – oft wegen einer drohenden Rezession. Der <strong>Realzins</strong> ist nach Irving Fisher ungefähr Nominalzins minus Inflation. Hier wird vereinfacht die aktuelle statt der erwarteten Inflation abgezogen.</p>
+          </details>
+          <details>
+            <summary>Geldmenge und Quantitätstheorie</summary>
+            <p>Die Quantitätsgleichung lautet M × V = P × Y (Geldmenge × Umlaufgeschwindigkeit = Preisniveau × reales BIP). Wächst die Geldmenge dauerhaft schneller als die Wirtschaft, droht nach dieser Sicht Inflation. In der Praxis schwankt die Umlaufgeschwindigkeit stark, daher ist der Zusammenhang kurzfristig locker.</p>
+          </details>
+          <details>
+            <summary>Phillips-Kurve, Okunsches Gesetz, Taylor-Regel</summary>
+            <p>Die <strong>Phillips-Kurve</strong> beschreibt einen Zielkonflikt zwischen Arbeitslosigkeit und Inflation. Das <strong>Okunsche Gesetz</strong> verbindet Wachstum und Arbeitslosigkeit. Die <strong>Taylor-Regel</strong> gibt an, welcher Leitzins zu Inflation und Auslastung passen würde. Alle drei sind Faustregeln aus Durchschnitten der Vergangenheit – sie gelten nicht exakt und verschieben sich mit der Zeit.</p>
+          </details>
+          <details>
+            <summary>Produktionslücke und Hodrick-Prescott-Filter</summary>
+            <p>Die Produktionslücke (Output Gap) misst, ob die Wirtschaft über oder unter ihrem Potenzial arbeitet. Das Potenzial ist nicht beobachtbar und muss geschätzt werden. Der HP-Filter zieht eine glatte Trendlinie durch das BIP; der Parameter λ bestimmt, wie glatt. Schwäche: Am aktuellen Rand ändert sich die Schätzung, sobald neue Daten dazukommen.</p>
+          </details>
+          <details>
+            <summary>Maastricht-Kriterien und Leistungsbilanz</summary>
+            <p>Die EU-Regeln sehen eine Staatsschuldenquote von höchstens 60 % und ein Haushaltsdefizit von höchstens 3 % des BIP vor. Die <strong>Leistungsbilanz</strong> erfasst Exporte und Importe von Waren und Dienstleistungen sowie grenzüberschreitende Einkommen. Ein Überschuss bedeutet, dass ein Land Forderungen gegenüber dem Ausland aufbaut.</p>
+          </details>
+          <details>
+            <summary>Wie die Markt- und Unternehmensanalyse entsteht</summary>
+            <p>Für jede Anlageklasse und Branche prüft die App eine feste Liste von Faktoren – etwa Konjunkturphase, Zinsrichtung, Realzins, Branchenproduktion und Stimmung. Jeder Faktor bekommt nach einer Faustregel die Einschätzung Rückenwind, Gegenwind oder neutral; die Begründung steht jeweils daneben. Bei einzelnen Werten aus deinen Watchlists kommen die Fundamentaldaten des Unternehmens und die technische Analyse des Kurses hinzu (drei Säulen).</p>
+            <p>Grenzen: Die Regeln kennen keine Bewertungen (ob ein Markt teuer ist), keine Nachrichten und keine Erwartungen, die schon im Kurs stecken. Märkte nehmen bekannte Daten meist vorweg. Nutze das Ergebnis als strukturierte Checkliste für dein eigenes Urteil – nicht als Kauf- oder Verkaufssignal.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+
   <script src="inflationsdaten.js"></script>
   <script src="livedaten.js"></script>
   <script src="diagramme.js"></script>
@@ -1011,5 +1371,8 @@
   <script src="marktdaten.js"></script>
   <script src="kursdiagramm.js"></script>
   <script src="investieren.js"></script>
+  <script src="vwldaten.js"></script>
+  <script src="vwlanalyse.js"></script>
+  <script src="volkswirtschaft.js"></script>
 </body>
 </html>

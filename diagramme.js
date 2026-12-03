@@ -68,9 +68,9 @@ function baueLegende(serien, art) {
 }
 
 // optionen: { art: 'balken'|'linie', beschriftungen: [Text], serien: [{ name, werte, farbe, gestrichelt, flaeche }],
-//             format: { achse, wert }, referenz: { wert, text }, titel }
+//             format: { achse, wert }, referenz: { wert, text }, titel, nullEinschliessen (Standard: true) }
 function zeichneDiagramm(behaelter, optionen) {
-  const { art = 'linie', beschriftungen, serien, format = EURO_FORMAT, referenz = null, titel = '' } = optionen;
+  const { art = 'linie', beschriftungen, serien, format = EURO_FORMAT, referenz = null, titel = '', nullEinschliessen = true } = optionen;
   const breite = Math.max(300, Math.round(behaelter.clientWidth || 720));
   const hoehe = breite < 520 ? 220 : 270;
   const n = beschriftungen.length;
@@ -78,8 +78,10 @@ function zeichneDiagramm(behaelter, optionen) {
   // Wertebereich (immer inkl. 0) und Achse
   const alle = serien.flatMap((s) => s.werte).filter(istZahl);
   if (referenz) alle.push(referenz.wert);
-  const tief = Math.min(0, ...alle);
-  const hoch = Math.max(0, ...alle);
+  // Linien dürfen auf Wunsch ohne 0 skaliert werden (z. B. Index um 100, Wechselkurse)
+  const ohneNull = !nullEinschliessen && art === 'linie' && alle.length > 0;
+  const tief = ohneNull ? Math.min(...alle) : Math.min(0, ...alle);
+  const hoch = ohneNull ? Math.max(...alle) : Math.max(0, ...alle);
   const skala = schoeneSkala(tief, hoch === tief ? tief + (format === EURO_FORMAT ? 10000 : 1) : hoch);
   const tickTexte = skala.ticks.map(format.achse);
   const rand = { oben: 14, rechts: 16, unten: 30, links: Math.min(120, 14 + Math.max(...tickTexte.map((t) => t.length)) * 6.6) };
@@ -218,4 +220,171 @@ function zeichneDiagramm(behaelter, optionen) {
   if (n === 0) svgElement(svg, 'text', { x: breite / 2, y: hoehe / 2, 'text-anchor': 'middle', class: 'achsentext' }, 'Noch keine Daten');
   behaelter.classList.add('diagramm');
   behaelter.replaceChildren(...[serien.length >= 2 ? baueLegende(serien, art) : null, svg, info].filter(Boolean));
+}
+
+// ---------------------------------------------------------------------
+// Prozentformat (Volkswirtschaft): Achse ohne, Werte mit einer Nachkommastelle
+// ---------------------------------------------------------------------
+const prozentZahl = (v, stellen) => v.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+const PROZENT_FORMAT = {
+  achse: (v) => `${prozentZahl(v, Math.abs(v) < 10 && !Number.isInteger(v) ? 1 : 0)} %`,
+  wert: (v) => `${prozentZahl(v, 1)} %`,
+};
+// Für Werte ohne Einheit (Indizes, Salden, Kurse)
+function zahlFormat(stellen = 1, einheit = '') {
+  const e = einheit ? ` ${einheit}` : '';
+  return { achse: (v) => `${v.toLocaleString('de-DE', { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 0 })}${e}`, wert: (v) => `${prozentZahl(v, stellen)}${e}` };
+}
+
+// ---------------------------------------------------------------------
+// Streudiagramm (Punktwolke) – z. B. Phillips-Kurve, Okun-Gesetz, Konjunkturuhr
+//
+// optionen: { punkte: [{ x, y, beschriftung }], xTitel, yTitel, xFormat, yFormat (Funktion → Text),
+//             regression: { steigung, achse } | null, pfad: true (Punkte der Reihe nach verbinden),
+//             quadranten: { x, y, texte: [oben rechts, oben links, unten links, unten rechts] },
+//             hervorheben: Anzahl der jüngsten Punkte, die kräftig gezeichnet werden, titel }
+// Der letzte Punkt wird immer besonders markiert und beschriftet.
+// ---------------------------------------------------------------------
+function zeichneStreudiagramm(behaelter, optionen) {
+  const { punkte, xTitel = '', yTitel = '', xFormat = (v) => prozentZahl(v, 1), yFormat = (v) => prozentZahl(v, 1),
+    regression = null, pfad = false, quadranten = null, hervorheben = 0, titel = '' } = optionen;
+  const breite = Math.max(300, Math.round(behaelter.clientWidth || 720));
+  const hoehe = breite < 520 ? 280 : 340;
+  const n = punkte.length;
+  behaelter.classList.add('diagramm');
+  if (!n) { behaelter.replaceChildren(el('p', { class: 'leer', text: 'Noch keine Daten' })); return; }
+
+  const xs = punkte.map((p) => p.x), ys = punkte.map((p) => p.y);
+  if (quadranten) { xs.push(quadranten.x); ys.push(quadranten.y); }
+  const polster = (min, max) => { const d = (max - min) || 1; return [min - d * 0.06, max + d * 0.06]; };
+  const [xMin, xMax] = polster(Math.min(...xs), Math.max(...xs));
+  const [yMin, yMax] = polster(Math.min(...ys), Math.max(...ys));
+  const sx = schoeneSkala(xMin, xMax, breite < 520 ? 4 : 6), sy = schoeneSkala(yMin, yMax, 5);
+  const yTexte = sy.ticks.map(yFormat);
+  const rand = { oben: 16, rechts: 18, unten: 44, links: Math.min(110, 30 + Math.max(...yTexte.map((t) => t.length)) * 6.6) };
+  const innenB = breite - rand.links - rand.rechts, innenH = hoehe - rand.oben - rand.unten;
+  const x = (v) => rand.links + ((v - sx.unten) / (sx.oben - sx.unten)) * innenB;
+  const y = (v) => rand.oben + ((sy.oben - v) / (sy.oben - sy.unten)) * innenH;
+
+  const svg = document.createElementNS(NS_SVG, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${breite} ${hoehe}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('tabindex', '0');
+  svg.setAttribute('aria-label', `${titel || `${yTitel} gegen ${xTitel}`}. Mit den Pfeiltasten durch die Punkte gehen.`);
+
+  sy.ticks.forEach((v, i) => {
+    svgElement(svg, 'line', { x1: rand.links, x2: breite - rand.rechts, y1: y(v), y2: y(v), class: v === 0 ? 'grundlinie' : 'gitter' });
+    svgElement(svg, 'text', { x: rand.links - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'achsentext' }, yTexte[i]);
+  });
+  sx.ticks.forEach((v) => {
+    svgElement(svg, 'line', { x1: x(v), x2: x(v), y1: rand.oben, y2: rand.oben + innenH, class: v === 0 ? 'grundlinie' : 'gitter' });
+    svgElement(svg, 'text', { x: x(v), y: rand.oben + innenH + 16, 'text-anchor': 'middle', class: 'achsentext' }, xFormat(v));
+  });
+  svgElement(svg, 'text', { x: rand.links + innenB / 2, y: hoehe - 6, 'text-anchor': 'middle', class: 'achsentitel' }, xTitel);
+  svgElement(svg, 'text', { x: 12, y: rand.oben + innenH / 2, 'text-anchor': 'middle', class: 'achsentitel', transform: `rotate(-90 12 ${rand.oben + innenH / 2})` }, yTitel);
+
+  if (quadranten) {
+    svgElement(svg, 'line', { x1: x(quadranten.x), x2: x(quadranten.x), y1: rand.oben, y2: rand.oben + innenH, class: 'referenzlinie' });
+    svgElement(svg, 'line', { x1: rand.links, x2: breite - rand.rechts, y1: y(quadranten.y), y2: y(quadranten.y), class: 'referenzlinie' });
+    const [orr, ol, ul, ur] = quadranten.texte;
+    svgElement(svg, 'text', { x: breite - rand.rechts - 6, y: rand.oben + 14, 'text-anchor': 'end', class: 'quadrant-text' }, orr);
+    svgElement(svg, 'text', { x: rand.links + 6, y: rand.oben + 14, class: 'quadrant-text' }, ol);
+    svgElement(svg, 'text', { x: rand.links + 6, y: rand.oben + innenH - 8, class: 'quadrant-text' }, ul);
+    svgElement(svg, 'text', { x: breite - rand.rechts - 6, y: rand.oben + innenH - 8, 'text-anchor': 'end', class: 'quadrant-text' }, ur);
+  }
+
+  if (regression) {
+    const x1 = sx.unten, x2 = sx.oben;
+    const clip = (v) => Math.min(sy.oben, Math.max(sy.unten, v));
+    svgElement(svg, 'line', { x1: x(x1), y1: y(clip(regression.achse + regression.steigung * x1)), x2: x(x2), y2: y(clip(regression.achse + regression.steigung * x2)), class: 'regressionslinie' });
+  }
+
+  const ab = hervorheben ? Math.max(0, n - hervorheben) : n - 1;
+  if (pfad && n > 1) {
+    const teil = punkte.slice(Math.max(0, ab - (ab > 0 ? 1 : 0)));
+    const linie = svgElement(svg, 'polyline', { points: teil.map((p) => `${x(p.x)},${y(p.y)}`).join(' '), class: 'linie pfad' });
+    linie.style.stroke = 'var(--serie-1)';
+  }
+  punkte.forEach((p, i) => {
+    const letzter = i === n - 1, kraeftig = i >= ab;
+    const kreis = svgElement(svg, 'circle', { cx: x(p.x), cy: y(p.y), r: letzter ? 6 : kraeftig ? 4 : 3.2, class: letzter ? 'punkt punkt-aktuell' : kraeftig ? 'punkt punkt-neu' : 'punkt punkt-alt' });
+    kreis.style.fill = letzter ? 'var(--serie-2)' : kraeftig ? 'var(--serie-1)' : 'var(--serie-neutral)';
+  });
+  const letzter = punkte[n - 1];
+  const rechts = x(letzter.x) > rand.links + innenB * 0.7;
+  svgElement(svg, 'text', { x: x(letzter.x) + (rechts ? -10 : 10), y: y(letzter.y) - 10, 'text-anchor': rechts ? 'end' : 'start', class: 'punkt-text' }, letzter.beschriftung);
+
+  // Hover und Tastatur: nächstgelegenen Punkt zeigen
+  const fokus = svgElement(svg, 'circle', { r: 8, class: 'punkt-fokus', visibility: 'hidden' });
+  const info = el('div', { class: 'diagramm-tooltip', role: 'status', 'aria-live': 'polite' });
+  info.hidden = true;
+  let aktiv = -1;
+  const zeige = (i) => {
+    if (i < 0 || i >= n) return;
+    aktiv = i;
+    const p = punkte[i];
+    fokus.setAttribute('cx', x(p.x)); fokus.setAttribute('cy', y(p.y)); fokus.setAttribute('visibility', 'visible');
+    info.replaceChildren(
+      el('div', { class: 'tooltip-titel', text: p.beschriftung }),
+      el('div', { class: 'tooltip-zeile' }, [el('i'), el('span', { text: xTitel }), el('strong', { text: xFormat(p.x) })]),
+      el('div', { class: 'tooltip-zeile' }, [el('i'), el('span', { text: yTitel }), el('strong', { text: yFormat(p.y) })]),
+    );
+    info.hidden = false;
+    const massstab = (svg.getBoundingClientRect().width || breite) / breite;
+    const links = x(p.x) * massstab;
+    info.style.left = `${links}px`;
+    const versatz = svg.getBoundingClientRect().top - behaelter.getBoundingClientRect().top;   // Höhe der Legende
+    info.style.top = `${Math.max(0, versatz + y(p.y) * massstab - 20)}px`;
+    info.style.transform = links > (behaelter.clientWidth || breite) * 0.6 ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)';
+  };
+  const verstecke = () => { aktiv = -1; info.hidden = true; fokus.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointermove', (e) => {
+    const r = svg.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * breite, py = ((e.clientY - r.top) / r.height) * hoehe;
+    let bester = -1, abstand = Infinity;
+    punkte.forEach((p, i) => { const d = (x(p.x) - px) ** 2 + (y(p.y) - py) ** 2; if (d < abstand) { abstand = d; bester = i; } });
+    if (abstand < 40 * 40) zeige(bester); else verstecke();
+  });
+  svg.addEventListener('pointerleave', verstecke);
+  svg.addEventListener('blur', verstecke);
+  svg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      zeige(aktiv < 0 ? (e.key === 'ArrowRight' ? 0 : n - 1) : Math.min(n - 1, Math.max(0, aktiv + (e.key === 'ArrowRight' ? 1 : -1))));
+    } else if (e.key === 'Escape') verstecke();
+  });
+
+  const legende = el('div', { class: 'legende' }, [
+    el('span', { class: 'legende-eintrag' }, [el('i', { class: 'legende-schluessel punkt', style: '--farbe: var(--serie-neutral)' }), 'ältere Werte']),
+    hervorheben ? el('span', { class: 'legende-eintrag' }, [el('i', { class: 'legende-schluessel punkt', style: '--farbe: var(--serie-1)' }), 'jüngere Werte']) : null,
+    el('span', { class: 'legende-eintrag' }, [el('i', { class: 'legende-schluessel punkt', style: '--farbe: var(--serie-2)' }), `aktuell (${letzter.beschriftung})`]),
+    regression ? el('span', { class: 'legende-eintrag' }, [el('i', { class: 'legende-schluessel linie gestrichelt', style: '--farbe: var(--text-leise)' }), 'Trendgerade']) : null,
+  ]);
+  behaelter.replaceChildren(legende, svg, info);
+}
+
+// ---------------------------------------------------------------------
+// Waagerechte Balken mit Nulllinie in der Mitte (positiv blau, negativ rot)
+// zeilen: [{ name, wert, zusatz }], format: Funktion → Text
+// ---------------------------------------------------------------------
+function zeichneBalkenWaagerecht(behaelter, { zeilen, format = (v) => `${prozentZahl(v, 1)} %`, titel = '', nurPositiv = false }) {
+  const gueltig = zeilen.filter((z) => istZahl(z.wert));
+  behaelter.classList.add('hbalken');
+  if (!gueltig.length) { behaelter.replaceChildren(el('p', { class: 'leer', text: 'Noch keine Daten' })); return; }
+  const max = Math.max(...gueltig.map((z) => Math.abs(z.wert))) || 1;
+  const hatNegative = !nurPositiv && gueltig.some((z) => z.wert < 0);
+  behaelter.setAttribute('role', 'list');
+  if (titel) behaelter.setAttribute('aria-label', titel);
+  behaelter.replaceChildren(...gueltig.map((z) => {
+    const balken = el('span', { class: `hbalken-balken ${z.wert < 0 ? 'neg' : 'pos'}` });
+    const anteil = (Math.abs(z.wert) / max) * (hatNegative ? 50 : 100);
+    balken.style.width = `${anteil}%`;
+    balken.style.left = hatNegative ? (z.wert < 0 ? `${50 - anteil}%` : '50%') : '0';
+    const spur = el('span', { class: `hbalken-spur${hatNegative ? ' mit-mitte' : ''}` }, balken);
+    return el('div', { class: 'hbalken-zeile', role: 'listitem' }, [
+      el('span', { class: 'hbalken-name', text: z.name }), spur,
+      el('span', { class: 'hbalken-wert', text: `${format(z.wert)}${z.zusatz ? ` ${z.zusatz}` : ''}` }),
+    ]);
+  }));
 }

@@ -23,6 +23,15 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   Pivot-Punkte, Signalübersicht, Rendite/Risiko inkl. Sharpe, Sortino, Drawdown, VaR, Beta), Fundamentalanalyse
   (Kennzahlen mit Einstufung, Piotroski F-Score, Altman Z-Score, DCF + umgekehrter DCF, Graham-Zahl, Mehrjahresverlauf,
   eigene Zahlen aus dem Geschäftsbericht), Vergleich (Wertentwicklung, Kennzahlen, Korrelationsmatrix).
+- **Volkswirtschaft** (`#/vwl/…`): öffentliche Wirtschaftsdaten von Eurostat und EZB für Deutschland, Euroraum,
+  Frankreich, Italien, Spanien, Niederlande, Österreich – automatisch aktualisiert (wie die Inflationsdaten).
+  Reiter: Überblick (Kacheln, Konjunkturphase, Früh-/Gegenwarts-/Spätindikatoren, Ländervergleich), Konjunktur
+  (BIP, Verwendung, Arbeitsmarkt, Inflation + Bestandteile, Erzeugerpreise, ESI), Sektoren (Wirtschaftsbereiche,
+  Heatmap, Struktur, Produktion, Stimmung je Sektor, institutionelle Sektoren, Sektorsalden, Staat), Geld & Zinsen
+  (Leitzins, Zinskurve, Zinsabstand, Renditen/Spreads, M3, Kredite, Bauzinsen, Wechselkurse, Aktienindizes),
+  Modelle (Konjunkturuhr, Phillips-Kurve, Okun, HP-Produktionslücke, Taylor-Regel, Misery-Index),
+  **Markt- & Unternehmensanalyse** (Anlageklassen, Branchen, Länder, Watchlist-Werte in drei Säulen: Markt/Branche,
+  Fundamentaldaten, Kurs – feste Faustregeln, keine Anlageberatung), Daten (Status je Quelle), Wissen.
 - Keine KI. Tipps sind feste Faustregeln. Inflationsdaten sind eingebaut **und** werden automatisch aus dem Internet
   aktualisiert (nur öffentliche Statistiken von Eurostat/EZB, abschaltbar – siehe „Live-Daten“).
 
@@ -44,11 +53,19 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
     Antwort-Leser (`lese…`), CSV-Import, Zwischenspeicher, EZB-Wechselkurse (`inEuro`)
   - `kursdiagramm.js` – `zeichneKursdiagramm` (Kerzen/Linie, Indikatorfelder, Fadenkreuz) und `zeichneSparkline`
   - `investieren.js` – Oberfläche Investieren (`aktualisiereInvestieren`, `starteInvestieren`)
+  - `vwldaten.js` – Volkswirtschaft: Datensätze `VWL_QUELLEN` (Eurostat JSON-stat, EZB-CSV), Leser
+    (`leseJsonStatReihen`, `leseEzbReihen`), platzsparende Speicherung, Abruf (`holeVwlDaten`), Zugriff `vwlSerie(id, …)`
+  - `vwlanalyse.js` – reine Rechenlogik Volkswirtschaft: Zeitreihen-Hilfen, Modelle, Lagebild `vwlLage(land)`,
+    Regeln der Markt-/Unternehmensanalyse (`ANLAGEZIELE`, `bewerteAnlageziel`, `bewerteUnternehmen`)
+  - `volkswirtschaft.js` – Oberfläche Volkswirtschaft (`aktualisiereVwl`, `starteVwl`)
 - Alle Skripte teilen sich den globalen Bereich; gestartet wird über `DOMContentLoaded`.
 - Navigation über die Adresse: `#/` = Hauptmenü, `#/finanzen/<reiter>`
   (`ueberblick`, `schnellstart`, `buchungen`, `posten`, `auswertung`, `daten`),
   `#/sparen/<reiter>` (`sparquote`, `rechner`, `inflation`, `wissen`),
-  `#/investieren/<reiter>` (`watchlists`, `technisch`, `fundamental`, `vergleich`, `datenquellen`, `wissen`).
+  `#/investieren/<reiter>` (`watchlists`, `technisch`, `fundamental`, `vergleich`, `datenquellen`, `wissen`),
+  `#/vwl/<reiter>` (`ueberblick`, `konjunktur`, `sektoren`, `geld`, `modelle`, `analyse`, `daten`, `wissen`).
+- `diagramme.js` hat zusätzlich `zeichneStreudiagramm` (Punktwolke mit Trendgerade/Quadranten),
+  `zeichneBalkenWaagerecht` und die Option `nullEinschliessen: false` (Achse muss nicht bei 0 beginnen).
 - Globale Namen müssen über alle Dateien eindeutig sein (gemeinsamer Bereich!) – sonst lädt eine Datei gar nicht.
 - Code-Bezeichner und Kommentare sind auf Deutsch.
 - Text immer mit `textContent` einfügen (Hilfsfunktion `el`), nie mit `innerHTML`.
@@ -62,7 +79,7 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 ## Datenspeicherung (wichtig)
 - Daten liegen **nur lokal** im `localStorage` des Browsers unter `finanzapp.daten.v2`.
   **Private Daten werden nie ins Internet gesendet** – das soll so bleiben. Einzige Netzwerkzugriffe: die festen
-  Abfrage-Adressen in `LIVE_QUELLEN` (livedaten.js) und `ANBIETER` (marktdaten.js), ohne Nutzerdaten, ohne
+  Abfrage-Adressen in `LIVE_QUELLEN` (livedaten.js), `VWL_QUELLEN` (vwldaten.js) und `ANBIETER` (marktdaten.js), ohne Nutzerdaten, ohne
   Cookies, ohne Referrer. An Marktdaten-Anbieter gehen nur Wertpapier-Kürzel und der Schlüssel des Nutzers.
 - Alte Version `finanzapp.buchungen.v1` wird beim ersten Start automatisch übernommen und nicht gelöscht.
 - Sicherung über „Sicherung herunterladen“ / „Sicherung einspielen“ (versteht v1 und v2).
@@ -82,12 +99,18 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `watchlists`: `{ id, name, werte: [{ id, quelle, symbol, boerse, boerseName, name, art, waehrung,
     fundamentalSymbol, manuell: [Geschäftsjahre in Mio.] }] }`; `investieren`: Einstellungen (Auswahl, Zeitraum,
     Indikatoren, DCF-Annahmen) – geprüft von `bereinigeWatchlists` / `bereinigeInvestieren` in app.js.
+  - `vwl`: `{ land, zeitraum, ziel ('aktien' | 'land:DE' | 'wert:<id>'), zuordnung: { wertId: { branche, land } },
+    taylor: { rStern, gewichtInflation, gewichtLuecke } }` – geprüft von `bereinigeVwl` in app.js.
   - Ausnahme von „alles in Cent“: **Marktkurse und Unternehmenszahlen sind Kommazahlen** (Kurse mit vielen
     Nachkommastellen, Bilanzwerte in Mio.). Sie sind keine Buchungen und werden nur für Verhältnisse genutzt.
 - Öffentliche Marktdaten liegen **nicht** in den Finanzdaten/Sicherungen, sondern im Zwischenspeicher:
   `finanzapp.kurse.v1.<quelle|symbol|börse>`, `finanzapp.fundamental.v1.<SYMBOL>`, `finanzapp.wechselkurse.v1`,
   Zähler `finanzapp.abrufe.v1`. Bei vollem Speicher werden die ältesten Kurse gelöscht (eigene CSV-Kurse nie).
 - **API-Schlüssel** nur unter `finanzapp.schluessel.v1` im Browser – nie im Code, nie in der Sicherung, nie in Git.
+- Wirtschaftsdaten (Volkswirtschaft) liegen unter `finanzapp.vwl.v1` (ca. 300 KB, nicht Teil der Sicherung):
+  `{ aktiv, letzterVersuch, letzterErfolg, fehler, daten: { id: { abgerufen, aktualisiert, serien } } }`;
+  Monats-/Quartalsreihen gepackt als `{ s: Startperiode, v: [Werte mit null] }`, Tagesreihen als `{ t, v }`.
+  Geprüft von `bereinigeVwlSpeicher()` (Plausibilitätsbereich je Datensatz).
 - Live-Daten liegen getrennt unter `finanzapp.livedaten.v1` (öffentliche Werte, nicht Teil der Sicherung):
   `{ aktiv, letzterVersuch, letzterErfolg, fehler, hvpi, spf, ces }` – geprüft von `bereinigeLivedaten()`.
 - Neue **optionale** Felder sind abwärtskompatibel und brauchen keinen neuen Schlüssel.
@@ -107,6 +130,16 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Nicht live verfügbar (nur PDF/Text): EU-Kommission, Sachverständigenrat, Bundesregierung, Gemeinschaftsdiagnose,
   Bundesbank, Bundesbank-Haushaltspanel, EZB-Stabsprojektionen → weiter von Hand pflegen.
 - Neue Quelle hinzufügen: vorher mit `curl -H "Origin: null" -D -` prüfen, ob CORS erlaubt ist.
+
+## Volkswirtschaft: Datenabruf (geprüft 03.12.2026)
+- 23 Datensätze, nacheinander mit 0,7 s Pause abgerufen (Erstabruf ca. 1 Minute), höchstens einmal pro Stunde
+  komplett; fehlgeschlagene oder fehlende Datensätze werden nach 10 Minuten gezielt nachgeholt (`vwlNachholen`).
+  `letzterVersuch` wird erst am Ende eines vollständigen Durchlaufs gesetzt.
+- Eurostat: Euroraum heißt je nach Tabelle `EA`, `EA21` (seit 2026, volle Historie) oder `EA20` – es werden alle
+  abgefragt und die neueste/längste Reihe als `EA` übernommen. Leistungsbilanz Euroraum: Partner `EXT_EA21`.
+- EZB: Leitzinsen als Frequenz `B` (nur Änderungstage, klein) → daraus Monatsreihe. Die EZB-Schnittstelle antwortet
+  gelegentlich mit 503 **ohne CORS-Kopf** (Browser meldet „keine Verbindung“) → bei EZB bis zu zwei Wiederholungen.
+- Nicht verfügbar: US-Daten (FRED/BLS ohne CORS bzw. mit Anmeldung), ifo/ZEW, Index-KGVs.
 
 ## Eingebaute Daten aktualisieren
 - Die Prognosen der Institutionen aktualisieren sich **nicht** selbst. Ab 3 Monaten Alter zeigt die App
@@ -132,7 +165,9 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Fundamentaldaten gibt es gratis praktisch nur für US-Unternehmen; für deutsche Werte „Zahlen selbst eintragen“.
 
 ## Testen
-- Kein Browser-Automat vorhanden (nur Safari). Logik lässt sich mit `osascript -l JavaScript` testen
+- Normalerweise kein Browser-Automat vorhanden (nur Safari). Am 03.12.2026 lag in einem alten Notizordner
+  (`/private/tmp/claude-501/s/967073871114/scratchpad/`) eine Playwright-Installation mit Chromium (`venv`, `pw`);
+  damit ließen sich Bildschirmfotos und echte Abrufe testen. Der Ordner ist temporär und kann verschwunden sein. Logik lässt sich mit `osascript -l JavaScript` testen
   (Skripte laden, `localStorage`/`document` durch Attrappen ersetzen). Syntax: `osacompile -l JavaScript`.
 - Für die Oberfläche gibt es eine selbst gebaute Browser-Attrappe (DOM-Nachbau in JavaScript), die
   `index.html` einliest, alle Skripte ausführt und durch alle Bereiche klickt – findet Laufzeitfehler,
@@ -160,6 +195,7 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 
 ## Ideen für später
 - Weitere Bereiche im Hauptmenü
+- Volkswirtschaft: weitere Länder, Auftragseingänge, Lohnentwicklung, Beschäftigung, Export nach Partnerländern
 - Buchungen bearbeiten (aktuell nur hinzufügen/löschen)
 - Eigene Kategorien anlegen
 - Budgets pro Kategorie (daraus genauere Spartipps)
