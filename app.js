@@ -54,14 +54,15 @@ const REITER = {
   finanzen: ['ueberblick', 'schnellstart', 'buchungen', 'posten', 'auswertung', 'daten'],
   sparen: ['sparquote', 'rechner', 'inflation', 'wissen'],
   investieren: ['watchlists', 'technisch', 'fundamental', 'vergleich', 'datenquellen', 'wissen'],
-  vwl: ['ueberblick', 'konjunktur', 'sektoren', 'geld', 'modelle', 'analyse', 'daten', 'wissen'],
+  vwl: ['ueberblick', 'konjunktur', 'sektoren', 'geld', 'modelle', 'mikro', 'theorie', 'analyse', 'daten', 'wissen'],
+  plan: ['befragung', 'bericht', 'annahmen', 'wissen'],
 };
 
 const STANDARD_SPAREN = { zielQuote: 10, inflationsArt: 'prognosen', eigeneInflation: 2.0, rendite: 2.0, jahre: 10, zinsen: {} };
 
 function leereDaten() {
   return { posten: [], buchungen: [], wiederkehrend: [], sparen: { ...STANDARD_SPAREN, zinsen: {} }, sparprojekte: [],
-    watchlists: [], investieren: bereinigeInvestieren(null), vwl: bereinigeVwl(null) };
+    watchlists: [], investieren: bereinigeInvestieren(null), vwl: bereinigeVwl(null), plan: bereinigePlan(null) };
 }
 
 // ---------------------------------------------------------------------
@@ -263,7 +264,7 @@ function bereinigeInvestieren(roh) {
 // liegen im eigenen Zwischenspeicher, siehe vwldaten.js)
 // ---------------------------------------------------------------------
 const VWL_LAENDER_CODES = ['DE', 'EA', 'FR', 'IT', 'ES', 'NL', 'AT'];
-const STANDARD_VWL = { land: 'DE', zeitraum: '10J', ziel: 'aktien', zuordnung: {}, taylor: { rStern: 0.5, gewichtInflation: 0.5, gewichtLuecke: 0.5 } };
+const STANDARD_VWL = { land: 'DE', zeitraum: '10J', ziel: 'aktien', markt: 'strom', zuordnung: {}, taylor: { rStern: 0.5, gewichtInflation: 0.5, gewichtLuecke: 0.5 } };
 
 function bereinigeVwl(roh) {
   const e = JSON.parse(JSON.stringify(STANDARD_VWL));
@@ -271,6 +272,7 @@ function bereinigeVwl(roh) {
   if (VWL_LAENDER_CODES.includes(roh.land)) e.land = roh.land;
   if (['2J', '5J', '10J', 'Max'].includes(roh.zeitraum)) e.zeitraum = roh.zeitraum;
   if (typeof roh.ziel === 'string' && /^[a-z]+(:[A-Za-z0-9_-]{1,40})?$/.test(roh.ziel)) e.ziel = roh.ziel;
+  if (typeof roh.markt === 'string' && /^[a-z]{1,20}$/.test(roh.markt)) e.markt = roh.markt;
   if (roh.zuordnung && typeof roh.zuordnung === 'object') {
     for (const [id, z] of Object.entries(roh.zuordnung).slice(0, 500)) {
       if (typeof id !== 'string' || id.length > 40 || !z || typeof z !== 'object') continue;
@@ -279,6 +281,74 @@ function bereinigeVwl(roh) {
   }
   if (roh.taylor && typeof roh.taylor === 'object') {
     for (const k of Object.keys(e.taylor)) if (Number.isFinite(roh.taylor[k]) && roh.taylor[k] >= -5 && roh.taylor[k] <= 10) e.taylor[k] = roh.taylor[k];
+  }
+  return e;
+}
+
+// ---------------------------------------------------------------------
+// Investmentplan: Antworten der Befragung (Beträge in Cent, null = „aus der App“ bzw. unbeantwortet)
+// ---------------------------------------------------------------------
+const PLAN_SCHRITTE = 6;
+const STANDARD_PLAN_ANTWORTEN = {
+  alter: null, situation: 'angestellt', haushalt: 'allein', zusammenVeranlagt: false, einkommenSicher: 'mittel',
+  finanzen: { einkommen: null, ausgaben: null, liquide: null, depot: null, altersvorsorge: null, schuldenTeuer: null, schuldenSonst: null },
+  einmalbetrag: null, sparrate: null, depotEinbeziehen: true,
+  ziel: 'vermoegen', horizont: 15, zielbetrag: 0, notgroschenMonate: 3,
+  risiko: { erfahrung: null, reaktion: null, verlust: null, prioritaet: null, wissen: null },
+  pref: { nachhaltig: false, region: 'welt', gold: true, immobilien: true, krypto: false, einzelwerte: true, ausschuettung: 'thes', vwlTaktik: true },
+};
+const PLAN_AUSWAHL = {
+  situation: ['schule', 'studium', 'angestellt', 'beamtet', 'selbststaendig', 'rente', 'sonstiges'], haushalt: ['allein', 'paar', 'familie'],
+  einkommenSicher: ['sicher', 'mittel', 'unsicher'], ziel: ['vermoegen', 'altersvorsorge', 'immobilie', 'anschaffung', 'kinder', 'unabhaengigkeit', 'erhalt'],
+  region: ['welt', 'europa'], ausschuettung: ['thes', 'aus'],
+};
+const PLAN_RISIKO_MAX = { erfahrung: 2, reaktion: 3, verlust: 4, prioritaet: 2, wissen: 2 };
+const PLAN_ANNAHME_KLASSEN = ['tagesgeld', 'anleihen', 'aktien', 'einzelwerte', 'immobilien', 'gold', 'krypto'];
+
+function bereinigePlan(roh) {
+  const a = JSON.parse(JSON.stringify(STANDARD_PLAN_ANTWORTEN));
+  const e = { schritt: 0, antworten: a, erstellt: null, gespeichert: null, annahmen: {} };
+  if (!roh || typeof roh !== 'object') return e;
+  if (Number.isInteger(roh.schritt) && roh.schritt >= 0 && roh.schritt < PLAN_SCHRITTE) e.schritt = roh.schritt;
+  if (typeof roh.erstellt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(roh.erstellt)) e.erstellt = roh.erstellt.slice(0, 25);
+  const r = roh.antworten && typeof roh.antworten === 'object' ? roh.antworten : {};
+  const ganz = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+  const cent = (x) => Number.isInteger(x) && x >= 0 && x <= 1e13;
+  if (ganz(r.alter, 10, 110)) a.alter = r.alter;
+  for (const [feld, werte] of Object.entries(PLAN_AUSWAHL)) {
+    if (feld === 'region' || feld === 'ausschuettung') continue;
+    if (werte.includes(r[feld])) a[feld] = r[feld];
+  }
+  a.zusammenVeranlagt = r.zusammenVeranlagt === true;
+  if (r.finanzen && typeof r.finanzen === 'object') for (const f of Object.keys(a.finanzen)) if (cent(r.finanzen[f])) a.finanzen[f] = r.finanzen[f];
+  if (cent(r.einmalbetrag)) a.einmalbetrag = r.einmalbetrag;
+  if (cent(r.sparrate)) a.sparrate = r.sparrate;
+  if (typeof r.depotEinbeziehen === 'boolean') a.depotEinbeziehen = r.depotEinbeziehen;
+  if (ganz(r.horizont, 1, 50)) a.horizont = r.horizont;
+  if (cent(r.zielbetrag)) a.zielbetrag = r.zielbetrag;
+  if (ganz(r.notgroschenMonate, 0, 24)) a.notgroschenMonate = r.notgroschenMonate;
+  if (r.risiko && typeof r.risiko === 'object') for (const [k, max] of Object.entries(PLAN_RISIKO_MAX)) if (ganz(r.risiko[k], 0, max)) a.risiko[k] = r.risiko[k];
+  if (r.pref && typeof r.pref === 'object') {
+    for (const k of ['nachhaltig', 'gold', 'immobilien', 'krypto', 'einzelwerte', 'vwlTaktik']) if (typeof r.pref[k] === 'boolean') a.pref[k] = r.pref[k];
+    if (PLAN_AUSWAHL.region.includes(r.pref.region)) a.pref.region = r.pref.region;
+    if (PLAN_AUSWAHL.ausschuettung.includes(r.pref.ausschuettung)) a.pref.ausschuettung = r.pref.ausschuettung;
+  }
+  // Gespeicherte Aufteilung beim Erstellen (für „seit Erstellung geändert“)
+  if (roh.gespeichert && typeof roh.gespeichert === 'object' && typeof roh.gespeichert.datum === 'string' && roh.gespeichert.gewichte && typeof roh.gespeichert.gewichte === 'object') {
+    const g = {};
+    for (const k of PLAN_ANNAHME_KLASSEN) if (ganz(roh.gespeichert.gewichte[k], 0, 100)) g[k] = roh.gespeichert.gewichte[k];
+    e.gespeichert = { datum: roh.gespeichert.datum.slice(0, 25), gewichte: g, profil: ganz(roh.gespeichert.profil, 1, 5) ? roh.gespeichert.profil : null };
+  }
+  // Eigene Kapitalmarktannahmen
+  if (roh.annahmen && typeof roh.annahmen === 'object') {
+    for (const k of PLAN_ANNAHME_KLASSEN) {
+      const x = roh.annahmen[k];
+      if (!x || typeof x !== 'object') continue;
+      const o = {};
+      if (Number.isFinite(x.rendite) && x.rendite >= -20 && x.rendite <= 30) o.rendite = x.rendite;
+      if (Number.isFinite(x.vola) && x.vola >= 0 && x.vola <= 150) o.vola = x.vola;
+      if (Object.keys(o).length) e.annahmen[k] = o;
+    }
   }
   return e;
 }
@@ -303,7 +373,7 @@ function bereinige(roh) {
       && ['sparplan', 'anschaffung', 'bausparen'].includes(p.art));
   return { posten, buchungen, wiederkehrend, sparen: bereinigeSparen(quelle.sparen), sparprojekte,
     watchlists: bereinigeWatchlists(quelle.watchlists), investieren: bereinigeInvestieren(quelle.investieren),
-    vwl: bereinigeVwl(quelle.vwl) };
+    vwl: bereinigeVwl(quelle.vwl), plan: bereinigePlan(quelle.plan) };
 }
 
 function ladeDaten() {
@@ -643,6 +713,7 @@ function zeigeMenue() {
   $('menue-inflation').title = veraltet || '';
   zeigeMenueInvestieren();   // investieren.js
   zeigeMenueVwl();           // volkswirtschaft.js
+  zeigeMenuePlan();          // investmentplan.js
 }
 
 // ---------------------------------------------------------------------
@@ -1283,10 +1354,11 @@ function aktualisiere() {
   aktualisiereSparen();    // sparen.js
   aktualisiereInvestieren();   // investieren.js (zeichnet nur, wenn der Bereich offen ist)
   aktualisiereVwl();           // volkswirtschaft.js (zeichnet nur, wenn der Bereich offen ist)
+  aktualisierePlan();          // investmentplan.js (zeichnet nur, wenn der Bereich offen ist)
 }
 
-const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen', investieren: 'ansicht-investieren', vwl: 'ansicht-vwl' };
-const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen', investieren: 'Investieren', vwl: 'Volkswirtschaft' };
+const ANSICHTEN = { '': 'ansicht-menue', finanzen: 'ansicht-finanzen', sparen: 'ansicht-sparen', investieren: 'ansicht-investieren', vwl: 'ansicht-vwl', plan: 'ansicht-plan' };
+const TITEL = { finanzen: 'Finanzstatus', sparen: 'Sparen', investieren: 'Investieren', vwl: 'Volkswirtschaft', plan: 'Investmentplan' };
 
 // Adresse (#/, #/finanzen/<reiter> oder #/sparen/<reiter>) entscheidet, was angezeigt wird.
 // So funktioniert auch der Zurück-Knopf des Browsers.
@@ -1347,6 +1419,7 @@ function starteApp() {
   starteLivedaten();  // livedaten.js – holt neue Inflationsdaten im Hintergrund
   starteInvestieren(); // investieren.js
   starteVwl();         // volkswirtschaft.js – holt Wirtschaftsdaten im Hintergrund
+  startePlan();        // investmentplan.js
 
   // Fällige wiederkehrende Buchungen seit dem letzten Öffnen eintragen
   if (erzeugeFaelligeBuchungen() > 0) speichere();

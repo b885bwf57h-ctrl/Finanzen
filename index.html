@@ -78,6 +78,19 @@
           <span class="menue-oeffnen">Öffnen →</span>
         </a>
 
+        <a href="#/plan/befragung" class="menue-kachel">
+          <span class="menue-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M9 4h6M9 4a2 2 0 0 0-2 2H5v15h14V6h-2a2 2 0 0 0-2-2M8 12l2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <h2>Investmentplan</h2>
+          <p class="hinweis">Befragung zu Zielen, Risiko und Vorlieben – daraus entsteht ein persönlicher Plan mit Bericht, der alle Bereiche und aktuelle Wirtschaftsdaten einbezieht.</p>
+          <dl class="menue-werte">
+            <div><dt>Risikoprofil</dt><dd id="menue-plan-profil">–</dd></div>
+            <div><dt>Aufteilung</dt><dd id="menue-plan-aufteilung">–</dd></div>
+          </dl>
+          <span class="menue-oeffnen">Öffnen →</span>
+        </a>
+
         <div class="menue-kachel gesperrt" aria-disabled="true">
           <span class="menue-symbol" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1031,6 +1044,8 @@
       <button type="button" data-reiter="sektoren">Sektoren</button>
       <button type="button" data-reiter="geld">Geld &amp; Zinsen</button>
       <button type="button" data-reiter="modelle">Modelle</button>
+      <button type="button" data-reiter="mikro">Märkte (Mikro)</button>
+      <button type="button" data-reiter="theorie">IS-LM &amp; Co.</button>
       <button type="button" data-reiter="analyse">Markt- &amp; Unternehmensanalyse</button>
       <button type="button" data-reiter="daten">Daten</button>
       <button type="button" data-reiter="wissen">Wissen</button>
@@ -1249,6 +1264,60 @@
         </section>
       </div>
 
+      <!-- ===== Reiter: Märkte (Mikroökonomie) ===== -->
+      <div data-reiter-inhalt="mikro" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Märkte analysieren – Angebot und Nachfrage mit echten Daten</h2>
+          <p class="hinweis">Wähle einen Markt. Der <strong>Preis</strong> ist der Verbraucherpreis-Teilindex des Guts geteilt durch den Gesamtindex, also der <strong>relative Preis</strong>: Ist er gestiegen, wurde das Gut teurer als der Durchschnitt. Die <strong>Menge</strong> ist die Produktion bzw. der reale Absatz der passenden Branche (Index). Land wie oben gewählt.</p>
+          <label>Markt <select id="vwl-markt"></select></label>
+          <p id="vwl-markt-text" class="hinweis"></p>
+          <div class="kacheln" id="vwl-markt-kacheln"></div>
+        </section>
+        <section class="karte">
+          <h2>Preis-Mengen-Pfad (Jahresdurchschnitte)</h2>
+          <p class="hinweis">Jeder Punkt ist ein Jahr. Bewegt sich der Pfad nach rechts oben oder links unten, hat sich vor allem die Nachfrage verschoben; nach links oben oder rechts unten vor allem das Angebot. Die Punkte liegen deshalb nicht auf <em>einer</em> Nachfragekurve – das ist das Identifikationsproblem der Ökonometrie.</p>
+          <div id="vwl-d-markt-pfad"></div>
+          <div class="tabelle-huelle"><table class="tabelle" id="vwl-markt-jahre"></table></div>
+        </section>
+        <section class="karte">
+          <h2>Preis und Menge im Zeitverlauf</h2>
+          <div id="vwl-d-markt-zeit"></div>
+        </section>
+        <section class="karte">
+          <h2>Marktmodell: Angebot, Nachfrage, Steuern und Preisgrenzen</h2>
+          <p class="hinweis">Lineares Modell im Ausgangspunkt Preis = Menge = 100, geeicht mit den Elastizitäten. Verschiebe die Kurven, erhebe eine Mengensteuer oder setze einen Höchst- oder Mindestpreis. Flächen: Konsumentenrente, Produzentenrente und Steuereinnahmen.</p>
+          <div class="formular" id="vwl-markt-regler"></div>
+          <div class="knopfzeile"><button type="button" id="vwl-markt-daten">Letzte 12 Monate nachspielen</button><button type="button" id="vwl-markt-zurueck">Zurücksetzen</button></div>
+          <div id="vwl-d-markt-modell"></div>
+          <div id="vwl-markt-ergebnis"></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Theoretische Makromodelle ===== -->
+      <div data-reiter-inhalt="theorie" class="reiter-inhalt">
+        <section class="karte">
+          <h2>IS-LM-Modell: Güter- und Geldmarkt</h2>
+          <p class="hinweis">Die <strong>IS-Kurve</strong> zeigt alle Kombinationen aus Zins und Einkommen, bei denen der Gütermarkt im Gleichgewicht ist (Investitionen = Ersparnis): Höhere Zinsen senken die Investitionen und damit das Einkommen. Die <strong>LM-Kurve</strong> zeigt das Gleichgewicht am Geldmarkt (Geldnachfrage = Geldangebot): Mehr Einkommen braucht mehr Geld, bei fester Geldmenge steigt der Zins. Ausgangspunkt: Einkommen = 100 und der heutige Zins für 10-jährige Staatsanleihen des gewählten Landes.</p>
+          <div class="formular" id="vwl-islm-regler"></div>
+          <div id="vwl-d-islm"></div>
+          <div id="vwl-islm-ergebnis"></div>
+        </section>
+        <section class="karte">
+          <h2>AS-AD-Modell: Inflation und Produktionslücke</h2>
+          <p class="hinweis"><strong>AD</strong> (gesamtwirtschaftliche Nachfrage): Bei höherer Inflation erhöht die Notenbank die Zinsen, die Nachfrage sinkt. <strong>AS</strong> (Angebot, Phillips-Kurve): Arbeitet die Wirtschaft über ihrem Potenzial, steigt die Inflation über die Erwartung. Der Ausgangspunkt sind die heutigen Daten (Inflation und geschätzte Produktionslücke); die App zerlegt sie in einen Nachfrage- und einen Angebotsschock. Die Punktreihe zeigt, wie sich die Wirtschaft anpasst, wenn die Erwartungen der jeweils letzten Inflation folgen.</p>
+          <div class="formular" id="vwl-asad-regler"></div>
+          <div id="vwl-d-asad"></div>
+          <div id="vwl-asad-ergebnis"></div>
+        </section>
+        <section class="karte">
+          <h2>Keynesianisches Kreuz und Multiplikator</h2>
+          <p class="hinweis">Die Nachfrage Z hängt vom Einkommen ab (Konsum = c × Einkommen). Gleichgewicht ist dort, wo Z die 45°-Linie schneidet (Nachfrage = Produktion). Jeder zusätzliche Euro an Staatsausgaben oder Investitionen erhöht das Einkommen um den <strong>Multiplikator</strong> 1 ÷ (1 − c), weil er mehrfach als Einkommen weitergegeben wird.</p>
+          <div class="formular" id="vwl-keynes-regler"></div>
+          <div id="vwl-d-keynes"></div>
+          <div id="vwl-keynes-ergebnis"></div>
+        </section>
+      </div>
+
       <!-- ===== Reiter: Markt- & Unternehmensanalyse ===== -->
       <div data-reiter-inhalt="analyse" class="reiter-inhalt">
         <p class="analyse-hinweis">
@@ -1361,6 +1430,109 @@
     </main>
   </div>
 
+  <!-- ============================================================
+       INVESTMENTPLAN
+       ============================================================ -->
+  <div id="ansicht-plan" class="ansicht" hidden>
+    <header class="kopf">
+      <div>
+        <a href="#/" class="zurueck">← Hauptmenü</a>
+        <h1>Investmentplan</h1>
+      </div>
+    </header>
+
+    <nav class="reiter" aria-label="Bereiche des Investmentplans">
+      <button type="button" data-reiter="befragung">Befragung</button>
+      <button type="button" data-reiter="bericht">Plan &amp; Bericht</button>
+      <button type="button" data-reiter="annahmen">Annahmen</button>
+      <button type="button" data-reiter="wissen">Wissen</button>
+    </nav>
+
+    <main>
+      <!-- ===== Reiter: Befragung ===== -->
+      <div data-reiter-inhalt="befragung" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Dein Plan in sechs Schritten</h2>
+          <p class="hinweis">Beantworte ein paar Fragen. Was die App schon aus Finanzstatus, Sparen, Investieren und Volkswirtschaft kennt, wird automatisch verwendet – du kannst es hier aber überschreiben. Alles wird sofort gespeichert, nur auf diesem Rechner.</p>
+          <ol class="plan-schritte" id="plan-schritte"></ol>
+        </section>
+        <section class="karte" id="plan-schritt-inhalt" aria-live="polite"></section>
+        <div class="plan-navigation">
+          <button type="button" id="plan-zurueck">← Zurück</button>
+          <button type="button" class="knopf-primaer" id="plan-weiter">Weiter →</button>
+        </div>
+      </div>
+
+      <!-- ===== Reiter: Plan & Bericht ===== -->
+      <div data-reiter-inhalt="bericht" class="reiter-inhalt">
+        <div id="plan-bericht" class="reiter-inhalt"></div>
+      </div>
+
+      <!-- ===== Reiter: Annahmen ===== -->
+      <div data-reiter-inhalt="annahmen" class="reiter-inhalt">
+        <section class="karte">
+          <h2>Kapitalmarktannahmen</h2>
+          <p class="hinweis">Mit diesen Werten rechnet der Plan. Sie werden aus aktuellen Daten abgeleitet (EZB-Zinsen, Bundesanleihen, Kursschwankung von Euro Stoxx und S&amp;P 500, deine Inflationsannahme) und passen sich automatisch an. Du kannst jeden Wert überschreiben; ein leeres Feld nimmt wieder den automatischen Wert. Erwartete Renditen sind <strong>Schätzungen für den langfristigen Durchschnitt</strong>, keine Vorhersage für ein einzelnes Jahr.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="plan-annahmen-tabelle"></table></div>
+          <p class="kleingedrucktes" id="plan-annahmen-info"></p>
+          <div class="knopfzeile"><button type="button" id="plan-annahmen-zuruecksetzen">Alle auf automatische Werte zurücksetzen</button></div>
+        </section>
+        <section class="karte">
+          <h2>Wie stark die Bausteine zusammenhängen (Korrelation)</h2>
+          <p class="hinweis">+1 = bewegen sich immer gleich, 0 = unabhängig, −1 = immer entgegengesetzt. Je niedriger, desto mehr bringt die Mischung: Die Schwankung des Depots ist kleiner als die Summe seiner Teile. Feste Faustwerte aus langen Zeitreihen.</p>
+          <div class="tabelle-huelle"><table class="tabelle" id="plan-korrelation"></table></div>
+        </section>
+      </div>
+
+      <!-- ===== Reiter: Wissen ===== -->
+      <div data-reiter-inhalt="wissen" class="reiter-inhalt">
+        <section class="karte wissen">
+          <h2>So entsteht dein Investmentplan</h2>
+          <details open>
+            <summary>Die Reihenfolge: erst absichern, dann anlegen</summary>
+            <p>Verbraucherschützer empfehlen eine feste Reihenfolge: 1. wichtige Risiken versichern (Haftpflicht, Arbeitskraft), 2. teure Schulden tilgen, 3. einen Notgroschen von 3–6 Monatsausgaben auf dem Tagesgeld, 4. erst dann langfristig anlegen. Der Plan hält sich daran: Deine Sparrate fließt zuerst in Schulden und Notgroschen.</p>
+          </details>
+          <details>
+            <summary>Risikobereitschaft und Risikotragfähigkeit</summary>
+            <p><strong>Risikobereitschaft</strong> ist, wie viel Schwankung du aushalten willst (deine Antworten). <strong>Risikotragfähigkeit</strong> ist, wie viel du dir leisten kannst – vor allem abhängig vom Anlagehorizont und der Sicherheit deines Einkommens. Banken müssen beides prüfen; es zählt immer der niedrigere Wert. Zusätzlich prüft der Plan, ob der Verlust in einem schlechten Jahr unter der Grenze bleibt, die du angegeben hast.</p>
+          </details>
+          <details>
+            <summary>Strategische und taktische Aufteilung</summary>
+            <p>Die <strong>strategische Aufteilung</strong> (Asset Allocation) ist das langfristige Grundgerüst – sie erklärt den größten Teil der Wertentwicklung eines Depots. Die <strong>taktische Anpassung</strong> verschiebt Gewichte vorübergehend nach der Wirtschaftslage. Weil Märkte bekannte Daten meist schon vorwegnehmen, ist sie hier bewusst klein (höchstens ±3 Prozentpunkte je Baustein) und lässt sich abschalten.</p>
+          </details>
+          <details>
+            <summary>Streuung (Diversifikation) und Korrelation</summary>
+            <p>Nach der Portfoliotheorie von Harry Markowitz sinkt die Schwankung eines Depots, wenn man Anlagen mischt, die sich nicht im Gleichschritt bewegen. Deshalb enthält der Plan neben Aktien auch Anleihen, Tagesgeld und je nach Wunsch Gold – und innerhalb der Aktien tausende Unternehmen über einen Index-ETF.</p>
+          </details>
+          <details>
+            <summary>Index-ETF, thesaurierend und ausschüttend</summary>
+            <p>Ein <strong>ETF</strong> (börsengehandelter Indexfonds) bildet einen Index wie einen Welt-Aktienindex nach – ohne teures Fondsmanagement. Das Fondsvermögen ist Sondervermögen und bei einer Pleite des Anbieters geschützt. <strong>Thesaurierend</strong> heißt, Erträge werden automatisch wieder angelegt, <strong>ausschüttend</strong>, sie werden ausgezahlt.</p>
+          </details>
+          <details>
+            <summary>Kern-Satellit-Strategie</summary>
+            <p>Der <strong>Kern</strong> (meist 85–100 %) besteht aus breit gestreuten, günstigen Bausteinen. Der <strong>Satellit</strong> (höchstens 15 %) ist Platz für eigene Ideen, hier Einzelwerte aus deinen Watchlists, die in der Markt-, Unternehmens- und Kursanalyse keinen Gegenwind zeigen. So kannst du deine Analysen nutzen, ohne das ganze Depot davon abhängig zu machen.</p>
+          </details>
+          <details>
+            <summary>Prognose mit Zufallspfaden (Monte-Carlo-Simulation)</summary>
+            <p>Niemand kennt die Renditen der Zukunft. Statt einer einzigen Zahl rechnet der Plan deshalb 600 mögliche Verläufe mit zufälligen guten und schlechten Jahren (passend zu erwarteter Rendite und Schwankung). Die mittlere Linie ist der Median: Die Hälfte der Verläufe endet darüber, die Hälfte darunter. Zwischen „ungünstig“ und „günstig“ liegen 80 % der Verläufe. Echte Märkte können auch außerhalb dieser Spanne landen.</p>
+          </details>
+          <details>
+            <summary>Nominal und real</summary>
+            <p><strong>Nominal</strong> ist der Betrag, der später auf dem Konto steht. <strong>Real</strong> heißt in heutiger Kaufkraft, also um die erwartete Inflation bereinigt. Für Ziele wie „100.000 €“ zählt meist der reale Wert, weil das Leben in 20 Jahren teurer ist.</p>
+          </details>
+          <details>
+            <summary>Rebalancing</summary>
+            <p>Mit der Zeit verschieben sich die Gewichte: Steigen Aktien stark, wird das Depot riskanter als geplant. Beim <strong>Rebalancing</strong> stellt man die Ziel-Aufteilung wieder her, am besten über neue Sparraten statt durch Verkäufe, weil Verkäufe Steuern auslösen können.</p>
+          </details>
+          <details>
+            <summary>Grenzen des Plans</summary>
+            <p>Der Plan arbeitet mit festen, offen gelegten Regeln, nicht mit künstlicher Intelligenz. So werden deine Daten nirgendwohin geschickt, und jedes Ergebnis lässt sich nachrechnen. Er ist <strong>keine Anlageberatung</strong>, empfiehlt keine bestimmten Produkte und kennt weder deine gesamte Steuer- und Lebenssituation noch Nachrichten oder Bewertungen der Märkte. Nutze ihn als strukturierte Grundlage, um selbst zu entscheiden oder ein Beratungsgespräch vorzubereiten.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+
   <script src="inflationsdaten.js"></script>
   <script src="livedaten.js"></script>
   <script src="diagramme.js"></script>
@@ -1374,5 +1546,8 @@
   <script src="vwldaten.js"></script>
   <script src="vwlanalyse.js"></script>
   <script src="volkswirtschaft.js"></script>
+  <script src="vwlmodelle.js"></script>
+  <script src="planlogik.js"></script>
+  <script src="investmentplan.js"></script>
 </body>
 </html>

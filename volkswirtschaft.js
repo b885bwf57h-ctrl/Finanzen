@@ -85,7 +85,7 @@ function zeigeVwlSteuerleiste(reiter) {
   const auswahl = $('vwl-land');
   if (!auswahl.options.length) for (const [code, name] of Object.entries(VWL_LAENDER)) auswahl.append(el('option', { value: code, text: name }));
   auswahl.value = vwlE().land;
-  $('vwl-zeitraum-feld').hidden = reiter === 'analyse' || reiter === 'ueberblick';
+  $('vwl-zeitraum-feld').hidden = reiter === 'analyse' || reiter === 'ueberblick' || reiter === 'theorie';
   document.querySelectorAll('#vwl-zeitraum button').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.zeitraum === vwlE().zeitraum)));
   const kurz = $('vwl-status-kurz');
   if (vwlLaeuft) kurz.textContent = `↻ Daten werden geladen (${vwlFortschritt.fertig} von ${vwlFortschritt.gesamt}) …`;
@@ -633,29 +633,17 @@ function zeigeVwlAnalyse() {
   }), [2, 3, 4]);
 }
 
-function zeigeWertAnalyse(ziel, wert) {
-  if (!wert) { ziel.replaceChildren(el('p', { class: 'leer', text: 'Dieser Wert ist nicht mehr in deinen Watchlists.' })); return; }
-  const zo = zuordnungFuer(wert);
-  const brancheAuswahl = $('vwl-zuordnung-branche'), landAuswahl = $('vwl-zuordnung-land');
-  brancheAuswahl.replaceChildren(el('option', { value: '', text: 'keine (nur Kurs und Unternehmen)' }), ...ANLAGEZIELE.map((z) => el('option', { value: z.id, text: z.name })));
-  brancheAuswahl.value = zo.branche;
-  if (!landAuswahl.options.length) for (const [code, n] of Object.entries(VWL_LAENDER)) landAuswahl.append(el('option', { value: code, text: n }));
-  landAuswahl.value = zo.land;
-  $('vwl-zuordnung-hinweis').textContent = zo.geraten ? 'Die Branche wurde automatisch geschätzt (aus dem Sektor der Fundamentaldaten bzw. der Art des Werts). Bitte prüfen und bei Bedarf ändern.' : '';
-
-  // 1. Markt und Branche
-  const teile = [];
+// Drei-Säulen-Analyse eines Watchlist-Werts (auch vom Investmentplan genutzt).
+// laden = true: fehlende Kurse werden im Hintergrund angefordert.
+function wertAnalyse(wert, zo = zuordnungFuer(wert), laden = true) {
   const saeulen = [];
   let markt = null;
   if (zo.branche) {
     markt = bewerteAnlageziel(zo.branche, vwlLage(zo.land));
     saeulen.push(['Markt und Branche', markt]);
   }
-
-  // 2. Unternehmen (Fundamentaldaten) und 3. Kurs (technisch)
-  let fund = null, tech = null;
   const kd = kurseVon(wert);
-  if (!kd) ladeWert(wert);
+  if (!kd && laden) ladeWert(wert);
   const signale = kd ? technischeSignale(kd.serie) : [];
   const risiko = kd && kd.serie.c.length > 20 ? risikoKennzahlen(kd.serie, { tageProJahr: tageProJahr(wert), risikofrei: inv().risikofrei }) : null;
   let kennzahlen = null, pio = null, altman = null;
@@ -672,14 +660,31 @@ function zeigeWertAnalyse(ziel, wert) {
     }
   }
   const u = bewerteUnternehmen({ kennzahlen, pio, altman, signale, risiko });
-  if (wert.art === 'aktie') { fund = u.fundamental; saeulen.push(['Unternehmen (Fundamentaldaten)', fund]); }
-  tech = u.technisch;
+  const fund = wert.art === 'aktie' ? u.fundamental : null;
+  if (fund) saeulen.push(['Unternehmen (Fundamentaldaten)', fund]);
+  const tech = u.technisch;
   saeulen.push(['Kurs (technische Analyse)', tech]);
 
   // Gesamtbild aus den Säulen
   const mitDaten = saeulen.filter(([, b]) => b.faktoren.length);
   const plus = mitDaten.filter(([, b]) => b.stufe === 'gut').length, minus = mitDaten.filter(([, b]) => b.stufe === 'warnung').length;
   const gesamt = !mitDaten.length ? { stufe: 'hinweis', text: 'Noch keine Daten' } : plus > minus ? { stufe: 'gut', text: plus === mitDaten.length ? 'alle Bereiche mit Rückenwind' : 'überwiegend Rückenwind' } : minus > plus ? { stufe: 'warnung', text: minus === mitDaten.length ? 'alle Bereiche mit Gegenwind' : 'überwiegend Gegenwind' } : { stufe: 'hinweis', text: 'gemischtes Bild' };
+  gesamt.mitDaten = mitDaten.length;
+  return { zo, markt, fund, tech, saeulen, gesamt, kd, risiko, signale };
+}
+
+function zeigeWertAnalyse(ziel, wert) {
+  if (!wert) { ziel.replaceChildren(el('p', { class: 'leer', text: 'Dieser Wert ist nicht mehr in deinen Watchlists.' })); return; }
+  const zo = zuordnungFuer(wert);
+  const brancheAuswahl = $('vwl-zuordnung-branche'), landAuswahl = $('vwl-zuordnung-land');
+  brancheAuswahl.replaceChildren(el('option', { value: '', text: 'keine (nur Kurs und Unternehmen)' }), ...ANLAGEZIELE.map((z) => el('option', { value: z.id, text: z.name })));
+  brancheAuswahl.value = zo.branche;
+  if (!landAuswahl.options.length) for (const [code, n] of Object.entries(VWL_LAENDER)) landAuswahl.append(el('option', { value: code, text: n }));
+  landAuswahl.value = zo.land;
+  $('vwl-zuordnung-hinweis').textContent = zo.geraten ? 'Die Branche wurde automatisch geschätzt (aus dem Sektor der Fundamentaldaten bzw. der Art des Werts). Bitte prüfen und bei Bedarf ändern.' : '';
+
+  const { markt, fund, tech, saeulen, gesamt, kd } = wertAnalyse(wert, zo);
+  const teile = [];
   teile.push(el('div', { class: `urteil tipp tipp-${gesamt.stufe}` }, [
     el('strong', { text: `${wert.name}: ${gesamt.text}` }),
     el('p', { text: `${saeulen.map(([n, b]) => `${n}: ${b.faktoren.length ? b.urteil : 'keine Daten'}`).join(' · ')}. Feste Faustregeln auf Basis öffentlicher Daten – keine Anlageberatung und keine Vorhersage.` }),
@@ -760,6 +765,8 @@ function aktualisiereVwl() {
   else if (reiter === 'sektoren') zeigeVwlSektoren();
   else if (reiter === 'geld') zeigeVwlGeld();
   else if (reiter === 'modelle') zeigeVwlModelle();
+  else if (reiter === 'mikro') zeigeVwlMikro();          // vwlmodelle.js
+  else if (reiter === 'theorie') zeigeVwlTheorie();      // vwlmodelle.js
   else if (reiter === 'analyse') zeigeVwlAnalyse();
   else if (reiter === 'daten') zeigeVwlDatenstatus();
 }
@@ -784,6 +791,7 @@ function starteVwl() {
       else $(id).value = String(vwlE().taylor[feld]).replace('.', ',');
     });
   }
+  starteVwlModelle();   // vwlmodelle.js
   $('vwl-aktiv').addEventListener('change', (e) => setzeVwlAktiv(e.target.checked));
   $('vwl-jetzt').addEventListener('click', () => holeVwlDaten(true));
 

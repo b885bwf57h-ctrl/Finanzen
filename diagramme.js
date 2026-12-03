@@ -388,3 +388,97 @@ function zeichneBalkenWaagerecht(behaelter, { zeilen, format = (v) => `${prozent
     ]);
   }));
 }
+
+// ---------------------------------------------------------------------
+// Modelldiagramm: Kurven ökonomischer Modelle (Angebot/Nachfrage, IS-LM, AS-AD …)
+// optionen: { kurven: [{ name, punkte: [[x, y], …], farbe, gestrichelt, beschriftung }],
+//             flaechen: [{ name, punkte, farbe }], marken: [{ x, y, text, farbe, hilfslinien }],
+//             senkrechte: [{ x, text }], xBereich: [min, max], yBereich: [min, max],
+//             xTitel, yTitel, xFormat, yFormat, titel }
+// Kurven werden am Rand abgeschnitten. Kein Hover – die Werte stehen in den Marken.
+// ---------------------------------------------------------------------
+let modellZaehler = 0;
+function zeichneModell(behaelter, optionen) {
+  const { kurven = [], flaechen = [], marken = [], senkrechte = [], xBereich, yBereich, xTitel = '', yTitel = '',
+    xFormat = (v) => prozentZahl(v, 0), yFormat = (v) => prozentZahl(v, 1), titel = '' } = optionen;
+  const breite = Math.max(300, Math.round(behaelter.clientWidth || 720));
+  const hoehe = breite < 520 ? 300 : 360;
+  behaelter.classList.add('diagramm');
+  const sx = schoeneSkala(xBereich[0], xBereich[1], breite < 520 ? 4 : 6), sy = schoeneSkala(yBereich[0], yBereich[1], 5);
+  const yTexte = sy.ticks.map(yFormat);
+  const rand = { oben: 16, rechts: 24, unten: 44, links: Math.min(110, 34 + Math.max(...yTexte.map((t) => t.length)) * 6.6) };
+  const innenB = breite - rand.links - rand.rechts, innenH = hoehe - rand.oben - rand.unten;
+  const x = (v) => rand.links + ((v - sx.unten) / (sx.oben - sx.unten)) * innenB;
+  const y = (v) => rand.oben + ((sy.oben - v) / (sy.oben - sy.unten)) * innenH;
+
+  const svg = document.createElementNS(NS_SVG, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${breite} ${hoehe}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('role', 'img');
+  const beschreibung = marken.map((m) => `${m.text}: ${xTitel} ${xFormat(m.x)}, ${yTitel} ${yFormat(m.y)}`).join('; ');
+  svg.setAttribute('aria-label', `${titel || `${yTitel} gegen ${xTitel}`}. ${beschreibung}`);
+
+  const clipId = `modell-clip-${++modellZaehler}`;
+  const defs = svgElement(svg, 'defs');
+  const clip = svgElement(defs, 'clipPath', { id: clipId });
+  svgElement(clip, 'rect', { x: rand.links, y: rand.oben, width: innenB, height: innenH });
+
+  sy.ticks.forEach((v, i) => {
+    svgElement(svg, 'line', { x1: rand.links, x2: breite - rand.rechts, y1: y(v), y2: y(v), class: 'gitter' });
+    svgElement(svg, 'text', { x: rand.links - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'achsentext' }, yTexte[i]);
+  });
+  sx.ticks.forEach((v) => {
+    svgElement(svg, 'line', { x1: x(v), x2: x(v), y1: rand.oben, y2: rand.oben + innenH, class: 'gitter' });
+    svgElement(svg, 'text', { x: x(v), y: rand.oben + innenH + 16, 'text-anchor': 'middle', class: 'achsentext' }, xFormat(v));
+  });
+  svgElement(svg, 'line', { x1: rand.links, x2: rand.links, y1: rand.oben, y2: rand.oben + innenH, class: 'grundlinie' });
+  svgElement(svg, 'line', { x1: rand.links, x2: breite - rand.rechts, y1: rand.oben + innenH, y2: rand.oben + innenH, class: 'grundlinie' });
+  svgElement(svg, 'text', { x: rand.links + innenB / 2, y: hoehe - 6, 'text-anchor': 'middle', class: 'achsentitel' }, xTitel);
+  svgElement(svg, 'text', { x: 12, y: rand.oben + innenH / 2, 'text-anchor': 'middle', class: 'achsentitel', transform: `rotate(-90 12 ${rand.oben + innenH / 2})` }, yTitel);
+
+  const gruppe = svgElement(svg, 'g', { 'clip-path': `url(#${clipId})` });
+  for (const f of flaechen) {
+    if (!f.punkte || f.punkte.length < 3) continue;
+    const poly = svgElement(gruppe, 'polygon', { points: f.punkte.map(([a, b]) => `${x(a)},${y(b)}`).join(' '), class: 'modell-flaeche' });
+    poly.style.fill = f.farbe;
+  }
+  for (const s of senkrechte) {
+    svgElement(gruppe, 'line', { x1: x(s.x), x2: x(s.x), y1: rand.oben, y2: rand.oben + innenH, class: 'referenzlinie' });
+    if (s.text) svgElement(svg, 'text', { x: x(s.x) + 4, y: rand.oben + 12, class: 'referenztext' }, s.text);
+  }
+  for (const k of kurven) {
+    const linie = svgElement(gruppe, 'polyline', { points: k.punkte.map(([a, b]) => `${x(a)},${y(b)}`).join(' '), class: `linie${k.gestrichelt ? ' gestrichelt' : ''}` });
+    linie.style.stroke = k.farbe;
+    if (k.beschriftung) {
+      // Beschriftung am letzten sichtbaren Punkt
+      const sichtbar = k.punkte.filter(([a, b]) => a >= sx.unten && a <= sx.oben && b >= sy.unten && b <= sy.oben);
+      const p = sichtbar[sichtbar.length - 1];
+      if (p) svgElement(svg, 'text', { x: Math.min(x(p[0]) + 4, breite - 4), y: y(p[1]) - 6, 'text-anchor': x(p[0]) > breite - 60 ? 'end' : 'start', class: 'punkt-text' }, k.beschriftung);
+    }
+  }
+  for (const m of marken) {
+    if (m.x < sx.unten || m.x > sx.oben || m.y < sy.unten || m.y > sy.oben) continue;
+    if (m.hilfslinien !== false) {
+      svgElement(svg, 'line', { x1: rand.links, x2: x(m.x), y1: y(m.y), y2: y(m.y), class: 'referenzlinie' });
+      svgElement(svg, 'line', { x1: x(m.x), x2: x(m.x), y1: y(m.y), y2: rand.oben + innenH, class: 'referenzlinie' });
+    }
+    const kreis = svgElement(svg, 'circle', { cx: x(m.x), cy: y(m.y), r: 5.5, class: 'punkt' });
+    kreis.style.fill = m.farbe || 'var(--text)';
+    if (m.text) {
+      const rechts = x(m.x) > rand.links + innenB * 0.75;
+      svgElement(svg, 'text', { x: x(m.x) + (rechts ? -9 : 9), y: y(m.y) + (m.unten ? 16 : -9), 'text-anchor': rechts ? 'end' : 'start', class: 'punkt-text' }, m.text);
+    }
+  }
+
+  const eintraege = [
+    ...kurven.filter((k) => k.name).map((k) => {
+      const s = el('i', { class: `legende-schluessel linie${k.gestrichelt ? ' gestrichelt' : ''}` }); s.style.setProperty('--farbe', k.farbe);
+      return el('span', { class: 'legende-eintrag' }, [s, k.name]);
+    }),
+    ...flaechen.filter((f) => f.name).map((f) => {
+      const s = el('i', { class: 'legende-schluessel flaeche modell' }); s.style.setProperty('--farbe', f.farbe);
+      return el('span', { class: 'legende-eintrag' }, [s, f.name]);
+    }),
+  ];
+  behaelter.replaceChildren(eintraege.length ? el('div', { class: 'legende' }, eintraege) : '', svg);
+}

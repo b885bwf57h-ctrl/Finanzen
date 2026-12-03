@@ -779,3 +779,158 @@ const SEKTOR_ZUORDNUNG = {
 };
 // Börsenplatz (MIC) → Land
 const BOERSE_LAND = { XETR: 'DE', XFRA: 'DE', XSTU: 'DE', XMUN: 'DE', XHAM: 'DE', XBER: 'DE', XDUS: 'DE', XPAR: 'FR', XMIL: 'IT', XMAD: 'ES', XAMS: 'NL', XWBO: 'AT' };
+
+// =====================================================================
+// 5. Mikroökonomie: einzelne Märkte mit echten Daten
+//
+// Preis = Teilindex der Verbraucherpreise (HVPI), geteilt durch den Gesamtindex → relativer (realer) Preis.
+// Menge = Produktion bzw. realer Absatz der passenden Branche (Index).
+// Elastizitäten sind Annahmen in typischer Größenordnung aus Studien (kurzfristig) und lassen sich ändern.
+// =====================================================================
+const MAERKTE = [
+  { id: 'strom', name: 'Strom', preis: 'CP0451', menge: ['mikro_industrie', 'D35'], mengeName: 'Produktion der Energieversorgung (Strom, Gas, Wärme)', ed: -0.2, es: 0.3,
+    text: 'Strom wird kurzfristig kaum weniger verbraucht, wenn er teurer wird (sehr unelastische Nachfrage). Das Angebot hängt an Kraftwerken, Brennstoffpreisen, CO₂-Preisen und Wetter.' },
+  { id: 'kraftstoffe', name: 'Kraftstoffe (Benzin, Diesel)', preis: 'CP0722', menge: ['mikro_handel', 'G473'], mengeName: 'Absatz der Tankstellen (real)', ed: -0.25, es: 0.6,
+    text: 'Wer zur Arbeit pendelt, tankt auch bei hohen Preisen – die Nachfrage ist kurzfristig unelastisch. Der Preis folgt vor allem dem Rohölpreis (Angebotsseite) und dem Dollarkurs.' },
+  { id: 'lebensmittel', name: 'Lebensmittel', preis: 'CP011', menge: ['mikro_handel', 'G47_FOOD'], mengeName: 'Absatz im Lebensmitteleinzelhandel (real)', ed: -0.3, es: 0.5,
+    text: 'Grundbedarf: Die Menge ändert sich wenig. Steigende Preise kamen zuletzt vor allem von der Angebotsseite (Energie, Dünger, Ernten, Löhne).' },
+  { id: 'bekleidung', name: 'Bekleidung und Schuhe', preis: 'CP031', menge: ['mikro_handel', 'G477'], mengeName: 'Absatz im Facheinzelhandel (u. a. Bekleidung, Schuhe, Apotheken; real)', ed: -0.9, es: 1.0,
+    text: 'Kleidung lässt sich gut aufschieben oder ersetzen – die Nachfrage reagiert spürbar auf Preis und Einkommen. Die Mengenreihe umfasst den ganzen Facheinzelhandel und ist daher nur eine Näherung.' },
+  { id: 'autos', name: 'Neue Autos', preis: 'CP0711', menge: ['mikro_industrie', 'C291'], mengeName: 'Produktion von Kraftwagen', ed: -1.0, es: 0.8,
+    text: 'Autos sind langlebige Güter: Der Kauf lässt sich verschieben, die Nachfrage ist eher elastisch. Die Produktion im Inland hängt auch an Exporten und Lieferketten (z. B. Chipmangel 2021/22).' },
+  { id: 'gastronomie', name: 'Restaurants und Cafés', preis: 'CP111', menge: ['mikro_dienste', 'I56'], mengeName: 'Umsatz der Gastronomie (real)', ed: -1.2, es: 1.0,
+    text: 'Essen gehen ist verzichtbar – die Nachfrage reagiert deutlich auf Preise und Einkommen. Kosten treiben vor allem Löhne, Lebensmittel, Energie und die Mehrwertsteuer.' },
+  { id: 'beherbergung', name: 'Hotels und Beherbergung', preis: 'CP112', menge: ['mikro_dienste', 'I55'], mengeName: 'Umsatz der Beherbergung (real)', ed: -1.0, es: 0.6,
+    text: 'Die Zimmerzahl ist kurzfristig fest (unelastisches Angebot), die Nachfrage schwankt mit Reiselust, Messen und Einkommen.' },
+];
+const marktMitId = (id) => MAERKTE.find((m) => m.id === id) || MAERKTE[0];
+
+// Art der Verschiebung aus der Richtung von Preis und Menge (Identifikations-Faustregel)
+const VERSCHIEBUNG = {
+  ruhig: { name: 'kaum Bewegung', text: 'Preis und Menge haben sich kaum verändert.' },
+  nachfrage_plus: { name: 'Nachfrage gestiegen', text: 'Preis und Menge steigen zusammen – typisch für eine Verschiebung der Nachfragekurve nach rechts.' },
+  nachfrage_minus: { name: 'Nachfrage gesunken', text: 'Preis und Menge fallen zusammen – typisch für eine Verschiebung der Nachfragekurve nach links.' },
+  angebot_minus: { name: 'Angebot verknappt', text: 'Der Preis steigt, die Menge sinkt – typisch für eine Verschiebung der Angebotskurve nach links (z. B. höhere Kosten).' },
+  angebot_plus: { name: 'Angebot ausgeweitet', text: 'Der Preis fällt, die Menge steigt – typisch für eine Verschiebung der Angebotskurve nach rechts (z. B. sinkende Kosten).' },
+};
+function verschiebungsArt(dp, dq, schwelle = 1) {
+  if (!istWert(dp) || !istWert(dq)) return null;
+  if (Math.abs(dp) < schwelle && Math.abs(dq) < schwelle) return 'ruhig';
+  if (dp >= 0 && dq >= 0) return 'nachfrage_plus';
+  if (dp <= 0 && dq <= 0) return 'nachfrage_minus';
+  return dp > 0 ? 'angebot_minus' : 'angebot_plus';
+}
+
+// Zerlegung einer beobachteten Änderung (in %) in Verschiebung der Nachfrage- und Angebotskurve.
+// Lineare Näherung in Prozent: q = ed·p + sNachfrage, q = es·p + sAngebot  →  s = q − e·p
+const zerlegeMarkt = (dp, dq, ed, es) => ({ nachfrage: dq - ed * dp, angebot: dq - es * dp });
+
+function mikroMarkt(land, id) {
+  const m = marktMitId(id);
+  const preis = vwlSerie('mikro_preise', land, m.preis), gesamt = vwlSerie('mikro_preise', land, 'TOTAL');
+  const menge = vwlSerie(m.menge[0], land, m.menge[1]);
+  if (!preis || !gesamt || !menge) return { markt: m, daten: false };
+  const { t, werte } = richteAus([preis, gesamt]);
+  const rt = [], rv = [];
+  t.forEach((p, i) => { if (istWert(werte[0][i]) && istWert(werte[1][i]) && werte[1][i] > 0) { rt.push(p); rv.push((werte[0][i] / werte[1][i]) * 100); } });
+  const relPreis = rt.length ? { t: rt, v: rv } : null;
+
+  // Jahresschnitte: Punkte (relativer Preis, Menge) und Veränderungen
+  const jp = jahresSchnitte(relPreis), jq = jahresSchnitte(menge);
+  const jahre = Object.keys(jp).filter((j) => istWert(jq[j])).sort();
+  const punkte = jahre.map((j) => ({ beschriftung: j, x: jq[j], y: jp[j] }));
+  const schritte = [];
+  for (let i = 1; i < jahre.length; i++) {
+    const dp = (jp[jahre[i]] / jp[jahre[i - 1]] - 1) * 100, dq = (jq[jahre[i]] / jq[jahre[i - 1]] - 1) * 100;
+    const art = verschiebungsArt(dp, dq);
+    schritte.push({ jahr: jahre[i], dp, dq, art, zerlegung: zerlegeMarkt(dp, dq, m.ed, m.es), bogen: Math.abs(dp) > 0.5 ? dq / dp : null });
+  }
+
+  // Aktuell: letzte 12 Monate gegenüber den 12 Monaten davor (beide Reihen vollständig)
+  let aktuell = null;
+  const ausg = richteAus([relPreis, menge]);
+  const voll = ausg.t.map((p, i) => [p, ausg.werte[0][i], ausg.werte[1][i]]).filter(([, a, b]) => istWert(a) && istWert(b));
+  if (voll.length >= 24) {
+    const letzte = voll.slice(-24);
+    if (periodeNummer(letzte[23][0]) - periodeNummer(letzte[0][0]) === 23) {
+      const schnitt = (liste, k) => liste.reduce((s, z) => s + z[k], 0) / liste.length;
+      const dp = (schnitt(letzte.slice(12), 1) / schnitt(letzte.slice(0, 12), 1) - 1) * 100;
+      const dq = (schnitt(letzte.slice(12), 2) / schnitt(letzte.slice(0, 12), 2) - 1) * 100;
+      aktuell = { bis: letzte[23][0], dp, dq, art: verschiebungsArt(dp, dq), zerlegung: zerlegeMarkt(dp, dq, m.ed, m.es) };
+    }
+  }
+  const nominal = messung(vorjahresrate(preis), 'jahr');
+  const logPunkte = punkte.filter((p) => p.x > 0 && p.y > 0).map((p) => [Math.log(p.y), Math.log(p.x)]);
+  return { markt: m, daten: true, preis, gesamt, menge, relPreis, punkte, schritte, aktuell, nominal, regression: regression(logPunkte), inflation: messung(vorjahresrate(gesamt), 'jahr') };
+}
+
+// Lineares Marktmodell, kalibriert auf Preis = Menge = 100 mit den Elastizitäten im Ausgangspunkt.
+// Verschiebungen in % der Ausgangsmenge (waagerecht), Mengensteuer in % des Ausgangspreises (zahlen die Anbieter),
+// Höchst- bzw. Mindestpreis als Preisindex (null = keiner).
+function marktModell({ ed, es, nachfrage = 0, angebot = 0, steuer = 0, hoechstpreis = null, mindestpreis = null }) {
+  const b = -ed, d = es;              // Steigungen (Menge je Preispunkt), da P0 = Q0 = 100
+  const a = 100 + b * 100 + nachfrage, c = 100 - d * 100 + angebot;
+  const t = steuer;
+  const qd = (p) => a - b * p, qs = (pp) => c + d * pp;   // pp = Preis, den die Anbieter erhalten
+  const gleichgewicht = (mitSteuer) => { const tt = mitSteuer ? t : 0; const p = (a - c + d * tt) / (b + d); return { p, q: qd(p), pp: p - tt }; };
+  const frei = gleichgewicht(false);
+  let { p, q, pp } = gleichgewicht(true);
+  let knappheit = 0, ueberschuss = 0, bindend = null;
+  if (hoechstpreis !== null && hoechstpreis < p) { p = hoechstpreis; pp = p - t; const angebotQ = Math.max(0, qs(pp)), nachfrageQ = Math.max(0, qd(p)); q = Math.min(angebotQ, nachfrageQ); knappheit = nachfrageQ - angebotQ; bindend = 'hoechst'; }
+  else if (mindestpreis !== null && mindestpreis > p) { p = mindestpreis; pp = p - t; const angebotQ = Math.max(0, qs(pp)), nachfrageQ = Math.max(0, qd(p)); q = Math.min(angebotQ, nachfrageQ); ueberschuss = angebotQ - nachfrageQ; bindend = 'mindest'; }
+  q = Math.max(0, q);
+
+  // Renten numerisch (Kurven unterhalb von Preis 0 abgeschnitten)
+  const pNachfrage = (x) => (a - x) / b, pAngebot = (x) => Math.max(0, (x - c) / d);
+  const rente = (menge, f) => { let s = 0; const n = 200; for (let i = 0; i < n; i++) s += f((i + 0.5) * menge / n) * (menge / n); return s; };
+  const kr = rente(q, (x) => pNachfrage(x) - p);
+  const pr = rente(q, (x) => Math.max(0, pp - pAngebot(x)));
+  const einnahmen = t * q;
+  const kr0 = rente(frei.q, (x) => pNachfrage(x) - frei.p), pr0 = rente(frei.q, (x) => Math.max(0, frei.p - pAngebot(x)));
+  const verlust = Math.max(0, (kr0 + pr0) - (kr + pr + einnahmen));
+  const traglastVerbraucher = t > 0 && !bindend ? (p - frei.p) / t : null;
+  return { a, b, c, d, t, p, q, pp, frei, kr, pr, einnahmen, verlust, knappheit, ueberschuss, bindend, traglastVerbraucher, pNachfrage, pAngebot, qd, qs };
+}
+
+// =====================================================================
+// 6. Theoretische Makromodelle (lineare Lehrbuchfassungen, auf aktuelle Daten geeicht)
+// =====================================================================
+
+// IS-LM (Hicks/Hansen), geschlossene Volkswirtschaft. Y als Index (Ausgangslage = 100), i in %.
+// IS: Y = (A + G − c·T − b·i) / (1 − c)    LM: M = k·Y − h·i
+function islmModell({ i0, c = 0.6, b = 1.5, k = 0.5, h = 4, dG = 0, dT = 0, dM = 0 }) {
+  const G0 = 20, T0 = 20;
+  const A = (1 - c) * 100 + c * T0 - G0 + b * i0;
+  const M0 = k * 100 - h * i0;
+  const G = G0 + dG, T = T0 + dT, M = M0 * (1 + dM / 100);
+  const loese = (g, tt, m) => { const y = (A + g - c * tt + (b * m) / h) / ((1 - c) + (b * k) / h); return { y, i: (k * y - m) / h }; };
+  const alt = loese(G0, T0, M0), neu = loese(G, T, M);
+  const isZins = (y, g, tt) => (A + g - c * tt - (1 - c) * y) / b;
+  const lmZins = (y, m) => (k * y - m) / h;
+  // Keynes-Multiplikator bei festem Zins (ohne Verdrängung)
+  const ohneZins = ((dG - c * dT) / (1 - c));
+  return { alt, neu, isZins, lmZins, G, T, M, G0, T0, M0, ohneZins, verdraengung: ohneZins - (neu.y - alt.y), c, b, k, h };
+}
+
+// AS-AD (mittelfristig): AS (Phillips): π = πe + γ·x + s   AD (IS + Notenbank-Regel): x = d − φ·(π − π*)
+// x = Produktionslücke in %, π = Inflation in %.
+function asadModell({ pe = 2, ziel = 2, gamma = 0.3, phi = 1, d = 0, s = 0, abklingen = 0.5 }) {
+  const loese = (erwartung, dd, ss) => { const x = (dd - phi * (erwartung + ss - ziel)) / (1 + phi * gamma); return { x, pi: erwartung + gamma * x + ss, erwartung, s: ss }; };
+  const kurz = loese(pe, d, s);
+  // Anpassung über 12 Perioden: Schocks klingen ab, Erwartungen folgen der Inflation der Vorperiode (adaptiv)
+  const pfad = [kurz];
+  let erw = kurz.pi, faktor = 1;
+  for (let n = 0; n < 12; n++) { faktor *= abklingen; const g = loese(erw, d * faktor, s * faktor); pfad.push(g); erw = g.pi; }
+  const lang = pfad[pfad.length - 1];
+  return { kurz, pfad, lang, as: (x, erwartung = pe, schock = s) => erwartung + gamma * x + schock, ad: (x, dd = d) => ziel + (dd - x) / phi, dLang: d * faktor };
+}
+
+// Ausgangslage aus Daten: welche Schocks erklären die heutige Kombination aus Lücke und Inflation?
+const asadEichung = ({ x, pi, pe = 2, ziel = 2, gamma = 0.3, phi = 1 }) => ({ d: x + phi * (pi - ziel), s: pi - pe - gamma * x });
+
+// Keynes-Kreuz: Z = C0 + c·(Y − T) + I + G, Gleichgewicht Y = Z. Ausgangslage Y = 100.
+function keynesKreuz({ c = 0.6, dG = 0, dI = 0 }) {
+  const autonom0 = (1 - c) * 100;   // so, dass Y = 100
+  const autonom = autonom0 + dG + dI;
+  return { c, autonom0, autonom, y0: 100, y: autonom / (1 - c), multiplikator: 1 / (1 - c), z: (y, aut = autonom) => aut + c * y };
+}

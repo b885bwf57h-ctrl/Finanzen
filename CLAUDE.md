@@ -30,9 +30,17 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   Heatmap, Struktur, Produktion, Stimmung je Sektor, institutionelle Sektoren, Sektorsalden, Staat), Geld & Zinsen
   (Leitzins, Zinskurve, Zinsabstand, Renditen/Spreads, M3, Kredite, Bauzinsen, Wechselkurse, Aktienindizes),
   Modelle (Konjunkturuhr, Phillips-Kurve, Okun, HP-Produktionslücke, Taylor-Regel, Misery-Index),
+  **Märkte (Mikro)** (7 Märkte mit echtem Preis-Teilindex + Menge: Pfad, Diagnose Angebots-/Nachfrageschock, Zerlegung,
+  lineares Marktmodell mit Steuer, Höchst-/Mindestpreis, Renten), **IS-LM & Co.** (IS-LM, AS-AD auf heutige Daten geeicht,
+  Keynes-Kreuz – Schieberegler),
   **Markt- & Unternehmensanalyse** (Anlageklassen, Branchen, Länder, Watchlist-Werte in drei Säulen: Markt/Branche,
   Fundamentaldaten, Kurs – feste Faustregeln, keine Anlageberatung), Daten (Status je Quelle), Wissen.
-- Keine KI. Tipps sind feste Faustregeln. Inflationsdaten sind eingebaut **und** werden automatisch aus dem Internet
+- **Investmentplan** (`#/plan/…`): Befragung in 6 Schritten (Über dich, Finanzen, Ziele, Risiko, Vorlieben, Fertig) →
+  Plan & Bericht (Ausgangslage, Risikoprofil, Aufteilung, Begründung je Baustein, Wirtschaftsumfeld, Watchlist-Analyse,
+  Monte-Carlo-Prognose, Fahrplan, Sonderinfos, Drucken/PDF), Reiter Annahmen (Kapitalmarktannahmen überschreibbar), Wissen.
+  Nutzt Finanzstatus, Sparen, Investieren (Watchlists, `wertAnalyse`) und Volkswirtschaft. Ohne eigene Daten: „idealisierter Plan“.
+  Übernahme in andere Bereiche: Posten (Finanzstatus), Ziel-Sparquote, Sparplan „Investmentplan“ im Rechner.
+- Keine KI. Tipps und der Investmentplan sind feste, offen gelegte Faustregeln (auch, damit keine Daten das Gerät verlassen). Inflationsdaten sind eingebaut **und** werden automatisch aus dem Internet
   aktualisiert (nur öffentliche Statistiken von Eurostat/EZB, abschaltbar – siehe „Live-Daten“).
 
 ## Technik
@@ -57,15 +65,21 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
     (`leseJsonStatReihen`, `leseEzbReihen`), platzsparende Speicherung, Abruf (`holeVwlDaten`), Zugriff `vwlSerie(id, …)`
   - `vwlanalyse.js` – reine Rechenlogik Volkswirtschaft: Zeitreihen-Hilfen, Modelle, Lagebild `vwlLage(land)`,
     Regeln der Markt-/Unternehmensanalyse (`ANLAGEZIELE`, `bewerteAnlageziel`, `bewerteUnternehmen`)
-  - `volkswirtschaft.js` – Oberfläche Volkswirtschaft (`aktualisiereVwl`, `starteVwl`)
+  - `volkswirtschaft.js` – Oberfläche Volkswirtschaft (`aktualisiereVwl`, `starteVwl`, `wertAnalyse` = Drei-Säulen-Analyse eines Werts)
+  - `vwlmodelle.js` – Oberfläche der Reiter „Märkte (Mikro)“ und „IS-LM & Co.“ (Schieberegler, `zeichneModell`)
+  - `planlogik.js` – reine Rechenlogik Investmentplan (`erstellePlan`: Ausgangslage, Risikoprofil, Strategie, Taktik ±3 Pp.,
+    Einzelwerte, Annahmen aus Live-Daten, Monte-Carlo `planPrognose`, Fahrplan, Hinweise)
+  - `investmentplan.js` – Oberfläche Investmentplan (`aktualisierePlan`, `startePlan`)
 - Alle Skripte teilen sich den globalen Bereich; gestartet wird über `DOMContentLoaded`.
 - Navigation über die Adresse: `#/` = Hauptmenü, `#/finanzen/<reiter>`
   (`ueberblick`, `schnellstart`, `buchungen`, `posten`, `auswertung`, `daten`),
   `#/sparen/<reiter>` (`sparquote`, `rechner`, `inflation`, `wissen`),
   `#/investieren/<reiter>` (`watchlists`, `technisch`, `fundamental`, `vergleich`, `datenquellen`, `wissen`),
-  `#/vwl/<reiter>` (`ueberblick`, `konjunktur`, `sektoren`, `geld`, `modelle`, `analyse`, `daten`, `wissen`).
+  `#/vwl/<reiter>` (`ueberblick`, `konjunktur`, `sektoren`, `geld`, `modelle`, `mikro`, `theorie`, `analyse`, `daten`, `wissen`),
+  `#/plan/<reiter>` (`befragung`, `bericht`, `annahmen`, `wissen`).
 - `diagramme.js` hat zusätzlich `zeichneStreudiagramm` (Punktwolke mit Trendgerade/Quadranten),
-  `zeichneBalkenWaagerecht` und die Option `nullEinschliessen: false` (Achse muss nicht bei 0 beginnen).
+  `zeichneBalkenWaagerecht`, `zeichneModell` (Kurven/Flächen/Gleichgewichtspunkte ökonomischer Modelle)
+  und die Option `nullEinschliessen: false` (Achse muss nicht bei 0 beginnen).
 - Globale Namen müssen über alle Dateien eindeutig sein (gemeinsamer Bereich!) – sonst lädt eine Datei gar nicht.
 - Code-Bezeichner und Kommentare sind auf Deutsch.
 - Text immer mit `textContent` einfügen (Hilfsfunktion `el`), nie mit `innerHTML`.
@@ -99,7 +113,11 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
   - `watchlists`: `{ id, name, werte: [{ id, quelle, symbol, boerse, boerseName, name, art, waehrung,
     fundamentalSymbol, manuell: [Geschäftsjahre in Mio.] }] }`; `investieren`: Einstellungen (Auswahl, Zeitraum,
     Indikatoren, DCF-Annahmen) – geprüft von `bereinigeWatchlists` / `bereinigeInvestieren` in app.js.
-  - `vwl`: `{ land, zeitraum, ziel ('aktien' | 'land:DE' | 'wert:<id>'), zuordnung: { wertId: { branche, land } },
+  - `plan`: `{ schritt, antworten: { alter, situation, haushalt, zusammenVeranlagt, einkommenSicher, finanzen: { … Cent|null },
+    einmalbetrag, sparrate, depotEinbeziehen, ziel, horizont, zielbetrag, notgroschenMonate, risiko: { … 0..n|null }, pref: { … } },
+    erstellt, gespeichert: { datum, gewichte, profil }, annahmen: { klasse: { rendite?, vola? } } }` – geprüft von `bereinigePlan`;
+    `null` bei Finanzfeldern = Wert aus dem Finanzstatus verwenden.
+  - `vwl`: `{ land, zeitraum, ziel ('aktien' | 'land:DE' | 'wert:<id>'), markt, zuordnung: { wertId: { branche, land } },
     taylor: { rStern, gewichtInflation, gewichtLuecke } }` – geprüft von `bereinigeVwl` in app.js.
   - Ausnahme von „alles in Cent“: **Marktkurse und Unternehmenszahlen sind Kommazahlen** (Kurse mit vielen
     Nachkommastellen, Bilanzwerte in Mio.). Sie sind keine Buchungen und werden nur für Verhältnisse genutzt.
@@ -132,7 +150,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 - Neue Quelle hinzufügen: vorher mit `curl -H "Origin: null" -D -` prüfen, ob CORS erlaubt ist.
 
 ## Volkswirtschaft: Datenabruf (geprüft 03.12.2026)
-- 23 Datensätze, nacheinander mit 0,7 s Pause abgerufen (Erstabruf ca. 1 Minute), höchstens einmal pro Stunde
+- 27 Datensätze (4 davon für die Mikro-Märkte: `mikro_preise` HVPI-Teilindizes I25, `mikro_industrie`, `mikro_handel`,
+  `mikro_dienste`), nacheinander mit 0,7 s Pause abgerufen (Erstabruf ca. 1 Minute), höchstens einmal pro Stunde
   komplett; fehlgeschlagene oder fehlende Datensätze werden nach 10 Minuten gezielt nachgeholt (`vwlNachholen`).
   `letzterVersuch` wird erst am Ende eines vollständigen Durchlaufs gesetzt.
 - Eurostat: Euroraum heißt je nach Tabelle `EA`, `EA21` (seit 2026, volle Historie) oder `EA20` – es werden alle
@@ -195,6 +214,8 @@ Browser-App zur privaten Finanzplanung – **ohne Kontoverbindung**, alles wird 
 
 ## Ideen für später
 - Weitere Bereiche im Hauptmenü
+- Investmentplan: Entnahmeplan im Ruhestand, mehrere Ziele gleichzeitig, Vergleich mit tatsächlichem Depot
+- Mikro: weitere Märkte (Mieten, Arbeitsmarkt Löhne/Beschäftigung), Erzeugerpreise als Angebotsseite
 - Volkswirtschaft: weitere Länder, Auftragseingänge, Lohnentwicklung, Beschäftigung, Export nach Partnerländern
 - Buchungen bearbeiten (aktuell nur hinzufügen/löschen)
 - Eigene Kategorien anlegen

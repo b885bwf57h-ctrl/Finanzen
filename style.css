@@ -667,3 +667,55 @@ details.erklaerung ul, details.erklaerung ol { display: grid; gap: 6px; margin: 
   .hbalken-zeile { grid-template-columns: minmax(0, 1fr) auto; }
   .hbalken-spur { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* =====================================================================
+   Investmentplan
+   ===================================================================== */
+.menue-kachel:nth-child(5) .menue-symbol { background: linear-gradient(135deg, #0891b2, #4f46e5); }
+.knopfzeile { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+.knopf-link { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--rand); border-radius: 10px; color: var(--akzent); text-decoration: none; font-size: 0.92rem; }
+.knopf-link:hover { background: var(--karte-2); }
+.feld-hilfe { display: block; margin-top: 4px; font-size: 0.78rem; font-weight: 400; color: var(--text-leise); }
+input.ungueltig { border-color: var(--negativ); }
+.haken { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin: 8px 0; font-weight: 400; cursor: pointer; }
+.haken input { margin-top: 3px; width: auto; height: auto; }
+.plan-haken-liste { margin-top: 12px; }
+.plan-antworten { display: grid; gap: 2px; }
+.plan-live { margin-top: 14px; }
+.plan-live:empty { display: none; }
+.plan-schritte { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.plan-schritte button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 0.86rem; color: var(--text-leise); }
+.plan-schritte button[aria-current="step"] { border-color: var(--akzent); color: var(--text); font-weight: 650; }
+.plan-schritt-nr { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--karte-2); font-size: 0.78rem; font-weight: 650; }
+.plan-schritte button[aria-current="step"] .plan-schritt-nr { background: var(--akzent); color: #fff; }
+.plan-schritte button.erledigt .plan-schritt-nr { background: var(--status-gut); color: #fff; }
+.plan-navigation { display: flex; justify-content: space-between; gap: 10px; }
+.plan-fliesstext { line-height: 1.6; }
+.plan-diagramm { margin: 10px 0 16px; min-width: 0; }
+.plan-skala { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px 0 12px; }
+.plan-skala span { padding: 8px 6px; border-radius: 8px; background: var(--karte-2); font-size: 0.78rem; text-align: center; color: var(--text-leise); overflow-wrap: anywhere; }
+.plan-skala span.davor { background: color-mix(in srgb, var(--serie-1) 25%, var(--karte-2)); }
+.plan-skala span.aktiv { background: var(--serie-1); color: #fff; font-weight: 650; }
+.plan-baustein { padding: 14px 0; border-top: 1px solid var(--rand); }
+.plan-baustein:first-of-type { border-top: none; }
+.plan-baustein h3 { margin: 0; }
+.plan-baustein p { margin: 8px 0; font-size: 0.92rem; }
+.plan-werte { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.plan-werte li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; }
+.plan-fahrplan { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.plan-fahrplan li p { margin: 2px 0 0; color: var(--text-leise); font-size: 0.92rem; }
+.plan-fahrplan li.wichtig strong::after { content: " · zuerst"; color: var(--text-leise); font-weight: 400; }
+.eingabe-kurz { width: 90px; }
+@media print {
+  .kopf, .reiter, .nicht-drucken, .plan-navigation { display: none !important; }
+  .karte { break-inside: avoid-page; box-shadow: none; }
+  .plan-abschnitt { break-inside: auto; }
+}
+.diagramm .modell-flaeche { fill-opacity: 0.16; stroke: none; }
+.legende-schluessel.flaeche.modell { opacity: 0.45; }
+/* Schieberegler der Modelle */
+.regler { display: grid; gap: 6px; min-width: 0; }
+.regler-kopf { display: flex; justify-content: space-between; gap: 8px; }
+.regler-wert { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--text); }
+.regler input[type="range"] { width: 100%; height: 24px; padding: 0; accent-color: var(--akzent); border: none; background: transparent; }
+.modell-ergebnis { margin-top: 12px; }
